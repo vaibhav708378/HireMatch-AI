@@ -1,0 +1,36 @@
+VAIBHAV PATIL
+
+Email: vaibhav@example.com
+Phone: +91 9876543210
+
+CAREER OBJECTIVE
+
+Computer Science Engineering student
+specializing in Data Science.
+
+SKILLS
+
+Python
+Java
+SQL
+Machine Learning
+Pandas
+NumPy
+Scikit-learn
+FastAPI
+MongoDB
+
+EDUCATION
+
+Bachelor of Technology
+Computer Science and Engineering
+
+PROJECTS
+
+AI Resume Screening System
+Fraud Detection Analysis
+Jarvis AI Assistant
+
+EXPERIENCE
+
+Fresher
