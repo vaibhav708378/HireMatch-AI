@@ -10,7 +10,7 @@ doc.add_paragraph("Phone: +91 1234567890")
 doc.add_heading("Career Objective", level=1)
 doc.add_paragraph(
     "Computer Science Engineering student "
-    "specializing in Data Science."
+    "specializing in Data Science.\n"
 )
 
 doc.add_heading("Skills", level=1)
@@ -35,7 +35,7 @@ doc.add_paragraph(
 )
 
 doc.add_heading("Work Experience", level=1)
-doc.add_paragraph("Fresher")
+doc.add_paragraph("Fresher\n")
 
 doc.save("data/sample_resumes/sample_resume.docx")
 
