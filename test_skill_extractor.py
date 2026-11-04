@@ -19,8 +19,10 @@ skills = extract_skills(smaple_resume)
 
 print("\n===== Extracted Skills =====")
 for category, skill_list in skills.items():
-    print(f"{category}: {', '.join(skill_list)}")
+    print(f"\n{category}:")
+    for skill in skill_list:
+        print(" -", skill)
 
-print("\n===== All Skills =====")
-all_skills = get_all_skills(smaple_resume)
-print(', '.join(all_skills))
+# Extract all skills
+print("\n========== ALL SKILLS ==========")
+print(get_all_skills(smaple_resume))
