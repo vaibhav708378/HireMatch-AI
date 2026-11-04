@@ -1,28 +1,33 @@
+
 from src.skill_extractor import extract_skills, get_all_skills
 
 sample_resume = """
 VAIBHAV PATIL
 
-Computer Science Engineering Student.
+Computer Science Engineering student.
 
 Technical Skills:
 Python, Java, C++, SQL, React, FastAPI,
 MongoDB, Pandas, NumPy, Scikit-learn,
 Machine Learning, Deep Learning, AWS.
-
-Projects:
-Fraud Detection using Machine Learning.
-AI Voice Assistant using Python.
 """
 
 skills = extract_skills(sample_resume)
 
-print("\n===== Extracted Skills =====")
+print("\n========== EXTRACTED SKILLS ==========")
+
 for category, skill_list in skills.items():
+
     print(f"\n{category}:")
+
     for skill in skill_list:
         print(" -", skill)
 
 
 print("\n========== ALL SKILLS ==========")
-print(get_all_skills(sample_resume))
+
+all_skills = get_all_skills(sample_resume)
+
+print(all_skills)
+
+print("\nTotal Skills:", len(all_skills))
