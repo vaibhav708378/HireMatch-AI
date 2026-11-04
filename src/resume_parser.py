@@ -81,10 +81,12 @@ def parse_resume(file_path):
         raise ValueError("Unsupported file format. Please provide a PDF or DOCX file.")
 
     candidate = {
-        "name": extract_candidate_name(text),
-        "email": extract_email(text),
-        "phone": re.findall(r'\+?\d[\d -]{8,}\d', text),
-        "resume_text": text
-    }
+    "name": extract_candidate_name(text),
+    "email": extract_email(text),
+    "phone": re.findall(r'\+?\d[\d -]{8,}\d', text),
+    "skills": get_all_skills(text),
+    "categorized_skills": extract_skills(text),
+    "resume_text": text
+}
 
     return candidate
