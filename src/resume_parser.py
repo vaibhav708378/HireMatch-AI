@@ -5,6 +5,8 @@ from unicodedata import name
 from pypdf import PdfReader
 from docx import Document
 
+from src.skill_extractor import extract_skills, get_all_skills
+
 def extract_pdf_text(file_path):
     """
     Extract text from a PDF file.
