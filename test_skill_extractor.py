@@ -1,6 +1,6 @@
 from src.skill_extractor import extract_skills, get_all_skills
 
-smaple_resume = """
+sample_resume = """
 VAIBHAV PATIL
 
 Computer Science Engineering Student.
@@ -15,7 +15,7 @@ Fraud Detection using Machine Learning.
 AI Voice Assistant using Python.
 """
 
-skills = extract_skills(smaple_resume)
+skills = extract_skills(sample_resume)
 
 print("\n===== Extracted Skills =====")
 for category, skill_list in skills.items():
@@ -23,6 +23,6 @@ for category, skill_list in skills.items():
     for skill in skill_list:
         print(" -", skill)
 
-# Extract all skills
+
 print("\n========== ALL SKILLS ==========")
-print(get_all_skills(smaple_resume))
+print(get_all_skills(sample_resume))
