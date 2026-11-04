@@ -1,5 +1,4 @@
 
-from email.mime import text
 import re
 
 SKILL_DATABASE = {
@@ -37,20 +36,18 @@ SKILL_DATABASE = {
     ]
 }
 
+
 def extract_skills(text):
-    """
-    Extract skills from the given text based on the predefined skill database.
+    """Extract skills grouped by category."""
 
-    Args:
-        text (str): Input text.
+    text = text.lower()
+    extracted = {}
 
-    Returns:
-        list: List of extracted skills.
-    """
-    skills = []
-    text_lower = text.lower()
+    for category, skills in SKILL_DATABASE.items():
 
-    for skill in skills:
+        matched_skills = []
+
+        for skill in skills:
 
             pattern = (
                 r"(?<![a-z0-9+#.])"
@@ -58,15 +55,17 @@ def extract_skills(text):
                 + r"(?![a-z0-9+#.])"
             )
 
-            if re.search(pattern, text_lower):
-                skills.append(skill)        
+            if re.search(pattern, text):
+                matched_skills.append(skill)
 
-    return skills
+        if matched_skills:
+            extracted[category] = matched_skills
+
+    return extracted
+
 
 def get_all_skills(text):
-    """
-    Return a flat list of extracted skills.
-    """
+    """Return all extracted skills as a list."""
 
     grouped_skills = extract_skills(text)
 
@@ -76,15 +75,3 @@ def get_all_skills(text):
         all_skills.extend(skills)
 
     return all_skills
-
-if __name__ == "__main__":
-    sample_text = """
-    I am a software engineer with experience in Python, Java, and JavaScript.
-    I have worked on web development using React and Node.js.
-    I also have knowledge of machine learning and data science using Pandas and NumPy.
-    """
-
-    extracted_skills = get_all_skills(sample_text)
-    print("Extracted Skills:", extracted_skills)
-    print("All Skills:", get_all_skills(sample_text))
-    
