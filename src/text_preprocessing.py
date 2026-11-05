@@ -24,7 +24,7 @@ def preprocess_text(text):
     #Remove special characters and digits
     text = re.sub(r'[^a-zA-Z0-9+#.\s]', ' ', text)
 
-    #Process text with spaCy to remove stop words and lemmatize
+    #Process text using spaCy 
     doc = nlp(text)
 
     cleaned_tokens = []
