@@ -11,11 +11,9 @@ def run_database_test():
 
     print("\n========== HIREMATCH AI ==========")
 
-    # Test connection
     if not test_connection():
         return
 
-    # Create a temporary test candidate
     test_email = f"database_test_{uuid4().hex[:8]}@example.com"
 
     candidate = {
@@ -32,13 +30,11 @@ def run_database_test():
     }
 
     try:
-        # Insert candidate
         result = candidates_collection.insert_one(candidate)
 
         print("\nCandidate inserted successfully!")
         print("Inserted ID:", result.inserted_id)
 
-        # Retrieve candidate
         saved_candidate = candidates_collection.find_one(
             {"_id": result.inserted_id}
         )
@@ -48,7 +44,6 @@ def run_database_test():
         print("Email:", saved_candidate["email"])
         print("Skills:", saved_candidate["skills"])
 
-        # Remove temporary test record
         candidates_collection.delete_one(
             {"_id": result.inserted_id}
         )
