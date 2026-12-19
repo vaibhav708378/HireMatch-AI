@@ -1,184 +1,223 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  BarChart3,
-  Briefcase,
-  CheckCircle2,
+  BriefcaseBusiness,
+  ChevronRight,
   FileSearch,
-  GitCompare,
-  ShieldCheck,
+  Github,
+  Menu,
+  ScanSearch,
   Sparkles,
   Target,
-  Wand2,
+  UploadCloud,
+  WandSparkles,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const FEATURES = [
-  {
-    icon: FileSearch,
-    title: 'Multi-Format Resume Parsing',
-    text: 'Extract structured contact info, skills, education, projects, internships, and certifications from PDF, DOCX, and TXT resumes.',
-  },
-  {
-    icon: GitCompare,
-    title: 'Explainable AI Matching',
-    text: 'Combine normalized skill coverage, TF-IDF cosine similarity, semantic ontology alignment, experience, and education with transparent weights.',
-  },
-  {
-    icon: Target,
-    title: 'Skill Gap Analysis',
-    text: 'Clearly separate matched, missing, and transferable skills with practical learning steps — never encouraging fabricated claims.',
-  },
-  {
-    icon: Wand2,
-    title: 'Factual Resume Assistant',
-    text: 'Spot weak action verbs, missing sections, clarity issues, and generate role-specific professional summaries strictly from real resume facts.',
-  },
-  {
-    icon: Briefcase,
-    title: 'Private Application Tracker',
-    text: 'Track saved jobs across Interested, Applied, Assessment, Interview, Rejected, and Offer stages with full status history.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Privacy & Data Isolation',
-    text: 'Bcrypt-hashed passwords, JWT logout revocation, validated file uploads, and strict per-user MongoDB isolation.',
-  },
+  { icon: ScanSearch, title: 'AI Resume Analysis', text: 'Extract structured experience, education, skills, projects, and certifications from your resume.' },
+  { icon: Target, title: 'Smart Job Matching', text: 'Compare resumes with roles using explainable skill, semantic, experience, and education signals.' },
+  { icon: FileSearch, title: 'Skill Gap Detection', text: 'Identify matched, missing, and transferable skills without encouraging fabricated claims.' },
+  { icon: UploadCloud, title: 'Resume Parsing', text: 'Parse PDF, DOCX, and TXT resumes into a usable, structured career profile.' },
+  { icon: WandSparkles, title: 'Career Recommendations', text: 'Receive practical improvement and learning guidance grounded in resume evidence.' },
 ];
+
+const STEPS = [
+  { icon: UploadCloud, title: 'Upload Your Resume', text: 'Add a PDF, DOCX, or TXT resume securely.' },
+  { icon: ScanSearch, title: 'AI Analyzes Your Skills', text: 'HireMatch extracts and evaluates career evidence.' },
+  { icon: BriefcaseBusiness, title: 'Discover Matching Jobs', text: 'Explore roles through transparent match signals.' },
+  { icon: WandSparkles, title: 'Improve Your Opportunities', text: 'Close real skill gaps and strengthen applications.' },
+];
+
+function Counter({ value, suffix = '' }) {
+  const [count, setCount] = useState(0);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (typeof IntersectionObserver === 'undefined') {
+      setCount(value);
+      return undefined;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      const duration = 900;
+      const started = performance.now();
+      const tick = (now) => {
+        const progress = Math.min((now - started) / duration, 1);
+        setCount(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+        if (progress < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      observer.disconnect();
+    }, { threshold: 0.35 });
+    if (node) observer.observe(node);
+    return () => observer.disconnect();
+  }, [value]);
+
+  return <strong ref={ref}>{count}{suffix}</strong>;
+}
 
 export default function LandingPage() {
   const { isAuthenticated } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      document.querySelectorAll('.reveal').forEach((node) => node.classList.add('is-visible'));
+      return undefined;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) entry.target.classList.add('is-visible');
+      });
+    }, { threshold: 0.14 });
+    document.querySelectorAll('.reveal').forEach((node) => observer.observe(node));
+    return () => observer.disconnect();
+  }, []);
+
+  const startHref = isAuthenticated ? '/dashboard' : '/register';
 
   return (
-    <div style={{ minHeight: '100vh', background: '#fff' }}>
+    <div className="landing-page">
       <header className="landing-nav">
         <div className="landing-nav-inner">
-          <Link to="/" className="brand-mark" style={{ color: '#0f172a' }}>
-            <span className="brand-icon">
-              <Sparkles size={18} />
-            </span>
-            <span>HireMatch-AI</span>
+          <Link to="/" className="landing-brand" aria-label="HireMatch AI home">
+            <span className="landing-brand-icon"><Sparkles size={18} /></span>
+            HireMatch<span> AI</span>
           </Link>
-
-          <div className="flex-center gap-2">
+          <nav className={`landing-links ${menuOpen ? 'open' : ''}`} aria-label="Primary navigation">
+            <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
+            <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
+            <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How It Works</a>
+            <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
+          </nav>
+          <div className="landing-actions">
             {isAuthenticated ? (
-              <Link to="/dashboard" className="btn btn-primary btn-sm">
-                Open Dashboard <ArrowRight size={15} />
-              </Link>
+              <Link to="/dashboard" className="landing-btn landing-btn-primary">Dashboard <ArrowRight size={16} /></Link>
             ) : (
               <>
-                <Link to="/login" className="btn btn-ghost btn-sm">
-                  Sign in
-                </Link>
-                <Link to="/register" className="btn btn-primary btn-sm">
-                  Get Started
-                </Link>
+                <Link to="/login" className="landing-btn landing-btn-ghost">Login</Link>
+                <Link to="/register" className="landing-btn landing-btn-primary">Get Started</Link>
               </>
             )}
           </div>
+          <button className="landing-menu" onClick={() => setMenuOpen((open) => !open)} aria-label="Toggle navigation">
+            {menuOpen ? <X /> : <Menu />}
+          </button>
         </div>
       </header>
 
-      <section className="landing-hero">
-        <div>
-          <span className="badge badge-indigo">
-            <Sparkles size={13} /> Explainable NLP &amp; ML Career Platform
-          </span>
-          <h1 className="hero-title">
-            Match your real skills to roles with <span className="hero-gradient">transparent AI</span>
-          </h1>
-          <p style={{ fontSize: '1.05rem', maxWidth: 560, lineHeight: 1.65 }}>
-            Upload your resume, analyze any job description, inspect a transparent 0–100 compatibility
-            breakdown, close real skill gaps, and manage applications — all backed by Python, FastAPI,
-            spaCy, Scikit-learn, and MongoDB.
-          </p>
-
-          <div className="flex flex-wrap gap-3 mt-5">
-            <Link to={isAuthenticated ? '/dashboard' : '/register'} className="btn btn-primary btn-lg">
-              {isAuthenticated ? 'Go to Dashboard' : 'Create Free Account'} <ArrowRight size={17} />
-            </Link>
-            <Link to="/login" className="btn btn-secondary btn-lg">
-              Sign In
-            </Link>
+      <main>
+        <section className="landing-hero" id="home">
+          <div className="hero-glow" />
+          <div className="hero-copy reveal">
+            <div className="hero-eyebrow"><span /> AI-powered career intelligence</div>
+            <h1>Find Your Perfect <em>Career Match.</em></h1>
+            <p>HireMatch AI turns resume evidence into clear job matches, actionable skill insights, and a more focused career journey.</p>
+            <div className="hero-ctas">
+              <Link to={startHref} className="landing-btn landing-btn-primary landing-btn-lg">Get Started <ArrowRight size={18} /></Link>
+              <a href="#features" className="landing-btn landing-btn-secondary landing-btn-lg">Explore Features</a>
+            </div>
+            <div className="hero-proof">
+              <span><b>3</b> resume formats</span>
+              <span><b>Explainable</b> matching</span>
+            </div>
           </div>
 
-          <div className="flex flex-wrap gap-4 mt-5 text-sm text-muted">
-            <span className="flex-center"><CheckCircle2 size={15} color="#059669" /> Transparent weights</span>
-            <span className="flex-center"><CheckCircle2 size={15} color="#059669" /> PDF / DOCX / TXT</span>
-            <span className="flex-center"><CheckCircle2 size={15} color="#059669" /> No fabricated claims</span>
-          </div>
-        </div>
-
-        <div className="hero-visual-card">
-          <div className="flex-between mb-4">
-            <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 600 }}>
-              SAMPLE SCORING FORMULA
-            </span>
-            <span className="badge" style={{ background: 'rgba(99,102,241,0.2)', color: '#c7d2fe' }}>
-              Configurable
-            </span>
-          </div>
-
-          {[
-            { name: 'Technical Skill Alignment', weight: '40%', bar: 82, color: '#6366f1' },
-            { name: 'Semantic & TF-IDF Similarity', weight: '30%', bar: 71, color: '#8b5cf6' },
-            { name: 'Experience Alignment', weight: '20%', bar: 65, color: '#10b981' },
-            { name: 'Education Alignment', weight: '10%', bar: 90, color: '#38bdf8' },
-          ].map((row) => (
-            <div key={row.name} style={{ marginBottom: 16 }}>
-              <div className="flex-between text-sm" style={{ marginBottom: 6 }}>
-                <span style={{ color: '#e2e8f0' }}>{row.name}</span>
-                <span style={{ color: '#94a3b8', fontFamily: 'var(--font-mono)' }}>{row.weight}</span>
+          <div className="hero-product reveal">
+            <div className="product-orbit orbit-one" />
+            <div className="product-orbit orbit-two" />
+            <div className="match-panel">
+              <div className="match-panel-head">
+                <div>
+                  <small>Compatibility analysis</small>
+                  <strong>Senior Product Engineer</strong>
+                </div>
+                <span>Live</span>
               </div>
-              <div style={{ height: 8, background: 'rgba(148,163,184,0.18)', borderRadius: 99 }}>
-                <div style={{ height: '100%', width: `${row.bar}%`, background: row.color, borderRadius: 99 }} />
+              <div className="match-score">
+                <div className="score-ring"><strong>86</strong><span>% match</span></div>
+                <div className="match-signals">
+                  <div><span>Technical skills</span><b>Strong</b></div>
+                  <div><span>Experience</span><b>Aligned</b></div>
+                  <div><span>Skill gaps</span><b>3 identified</b></div>
+                </div>
+              </div>
+              <div className="signal-bars">
+                <div><i style={{ '--bar': '92%' }} /></div>
+                <div><i style={{ '--bar': '78%' }} /></div>
+                <div><i style={{ '--bar': '64%' }} /></div>
               </div>
             </div>
-          ))}
-
-          <div
-            style={{
-              marginTop: 22,
-              padding: '12px 14px',
-              background: 'rgba(255,255,255,0.06)',
-              borderRadius: 10,
-              fontSize: '0.8rem',
-              color: '#cbd5e1',
-            }}
-          >
-            <BarChart3 size={14} style={{ display: 'inline', marginRight: 6, verticalAlign: 'middle' }} />
-            Scores shown above illustrate the configurable weighting formula. Every real match score in
-            your workspace is computed live from your uploaded resume and target job description.
           </div>
+        </section>
+
+        <section className="landing-section" id="features">
+          <div className="section-heading reveal">
+            <span>Platform capabilities</span>
+            <h2>Clarity for every career decision.</h2>
+            <p>Purpose-built tools that turn complex career data into useful, transparent insight.</p>
+          </div>
+          <div className="feature-grid">
+            {FEATURES.map(({ icon: Icon, title, text }, index) => (
+              <article className="feature-card reveal" style={{ '--delay': `${index * 70}ms` }} key={title}>
+                <div className="feature-icon"><Icon size={22} /></div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+                <ChevronRight className="feature-arrow" size={18} />
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="landing-section how-section" id="how-it-works">
+          <div className="section-heading reveal">
+            <span>How it works</span>
+            <h2>From resume to opportunity.</h2>
+          </div>
+          <div className="steps-grid">
+            {STEPS.map(({ icon: Icon, title, text }, index) => (
+              <article className="step-card reveal" style={{ '--delay': `${index * 80}ms` }} key={title}>
+                <div className="step-number">0{index + 1}</div>
+                <div className="feature-icon"><Icon size={21} /></div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="stats-section reveal" aria-label="Project statistics">
+          <div><Counter value={3} /><span>Supported resume formats</span></div>
+          <div><Counter value={6} /><span>Core AI workflow areas</span></div>
+          <div><Counter value={100} suffix="/100" /><span>Explainable match scale</span></div>
+        </section>
+
+        <section className="cta-section reveal" id="about">
+          <div>
+            <span>Ready to find your direction?</span>
+            <h2>Put your experience in context.</h2>
+            <p>Explore transparent career intelligence built around the facts in your resume.</p>
+          </div>
+          <Link to={startHref} className="landing-btn landing-btn-primary landing-btn-lg">Try HireMatch AI <ArrowRight size={18} /></Link>
+        </section>
+      </main>
+
+      <footer className="landing-footer">
+        <div className="footer-brand">
+          <Link to="/" className="landing-brand"><span className="landing-brand-icon"><Sparkles size={18} /></span>HireMatch<span> AI</span></Link>
+          <p>Explainable AI resume screening and job matching.</p>
         </div>
-      </section>
-
-      <section style={{ background: 'var(--bg-page)', padding: '60px 24px', borderTop: '1px solid var(--border-subtle)' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 38 }}>
-            <h2>Built for honest, explainable career insights</h2>
-            <p className="mt-2">End-to-end NLP workflows from raw resume file to tracked job applications.</p>
-          </div>
-          <div className="grid-3">
-            {FEATURES.map((f) => {
-              const Icon = f.icon;
-              return (
-                <div key={f.title} className="card">
-                  <div className="stat-icon indigo mb-3">
-                    <Icon size={20} />
-                  </div>
-                  <h3>{f.title}</h3>
-                  <p className="mt-2 text-sm">{f.text}</p>
-                </div>
-              );
-            })}
-          </div>
+        <div className="footer-links">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How It Works</a>
+          <a href="#about">About</a>
+          <a href="https://github.com/vaibhav708378/HireMatch-AI" target="_blank" rel="noreferrer"><Github size={16} /> GitHub</a>
         </div>
-      </section>
-
-      <footer style={{ padding: '26px 24px', borderTop: '1px solid var(--border-subtle)', textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-        HireMatch-AI · Decision-support platform built with FastAPI, React, spaCy, Scikit-learn, and MongoDB.
+        <small>© {new Date().getFullYear()} HireMatch AI. All rights reserved.</small>
       </footer>
     </div>
   );

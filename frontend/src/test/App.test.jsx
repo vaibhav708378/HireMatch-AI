@@ -27,9 +27,9 @@ describe('HireMatch-AI Frontend', () => {
 
   it('renders the landing page with primary CTAs', () => {
     renderAt('/');
-    expect(screen.getByText(/transparent AI/i)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /create free account/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /sign in/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: /find your perfect career match/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /get started/i }).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByRole('link', { name: /login/i }).length).toBeGreaterThanOrEqual(1);
   });
 
   it('redirects unauthenticated users from /dashboard to /login', async () => {

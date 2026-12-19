@@ -28,12 +28,12 @@ import { api } from '../api/client';
 import { DashboardSkeleton } from '../components/Skeletons';
 
 const STATUS_COLORS = {
-  Interested: '#6366f1',
-  Applied: '#0284c7',
-  Assessment: '#d97706',
-  Interview: '#8b5cf6',
-  Rejected: '#e11d48',
-  Offer: '#059669',
+  Interested: '#987654',
+  Applied: 'rgba(152,118,84,.8)',
+  Assessment: 'rgba(255,255,255,.78)',
+  Interview: 'rgba(152,118,84,.55)',
+  Rejected: 'rgba(255,255,255,.45)',
+  Offer: '#987654',
 };
 
 const STATUS_BADGE = {
@@ -199,12 +199,12 @@ export default function DashboardPage() {
             <div style={{ width: '100%', height: 245 }}>
               <ResponsiveContainer>
                 <BarChart data={stats.score_trend} margin={{ top: 8, right: 10, left: -16, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748b' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(152,118,84,.22)" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'rgba(255,255,255,.55)' }} />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: 'rgba(255,255,255,.55)' }} />
                   <Tooltip />
-                  <Bar dataKey="score" name="Overall Score (%)" fill="#4f46e5" radius={[6, 6, 0, 0]} />
-                  <Bar dataKey="skill_match" name="Skill Coverage (%)" fill="#10b981" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="score" name="Overall Score (%)" fill="#987654" radius={[6, 6, 0, 0]} />
+                  <Bar dataKey="skill_match" name="Skill Coverage (%)" fill="rgba(255,255,255,.72)" radius={[6, 6, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -233,7 +233,7 @@ export default function DashboardPage() {
                     paddingAngle={3}
                   >
                     {statusPieData.map((entry) => (
-                      <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || '#64748b'} />
+                      <Cell key={entry.status} fill={STATUS_COLORS[entry.status] || '#987654'} />
                     ))}
                   </Pie>
                   <Tooltip />
@@ -248,7 +248,7 @@ export default function DashboardPage() {
                           width: 10,
                           height: 10,
                           borderRadius: '50%',
-                          background: STATUS_COLORS[entry.status] || '#64748b',
+                          background: STATUS_COLORS[entry.status] || '#987654',
                           display: 'inline-block',
                         }}
                       />
