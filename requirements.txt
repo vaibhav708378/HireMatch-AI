@@ -1,19 +1,35 @@
+# Core API Framework
+fastapi>=0.115.0
+uvicorn>=0.30.0
+pydantic>=2.7.0
+email-validator>=2.1.0
+python-multipart>=0.0.9
+python-dotenv>=1.0.0
 
-fastapi
-uvicorn
-streamlit
-python-multipart
+# Authentication & Security
+PyJWT>=2.9.0
+bcrypt>=4.1.0
 
-pymongo
-python-dotenv
+# Database
+pymongo>=4.7.0
+dnspython>=2.6.0
 
-pandas
-numpy
-scikit-learn
-spacy
-nltk
+# AI / ML / NLP
+pandas>=2.2.0
+numpy>=1.26.0
+scikit-learn>=1.5.0
+spacy>=3.7.0
+nltk>=3.8.0
 
-pypdf
-python-docx
+# Resume Parsing
+pypdf>=4.2.0
+python-docx>=1.1.0
 
-pytest
+# Testing
+pytest>=8.0.0
+httpx>=0.27.0
+
+# Legacy / Optional (preserved from original repository)
+streamlit>=1.36.0
+# Optional heavy dependency for transformer embeddings:
+# sentence-transformers>=3.0.0

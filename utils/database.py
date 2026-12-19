@@ -1,70 +1,71 @@
+"""Backwards-compatible database helpers delegating to app.database.
 
-import os
-from pathlib import Path
+Preserves existing function signatures (`test_connection`, `insert_candidate`,
+`get_candidates`, `insert_job`, `save_match_result`) without crashing at import
+time when MongoDB is unreachable.
+"""
+
+from __future__ import annotations
+
 from datetime import datetime, timezone
+from typing import Any
 
-from pymongo import MongoClient
-from dotenv import load_dotenv
-
-
-BASE_DIR = Path(__file__).resolve().parent.parent
-ENV_PATH = BASE_DIR / ".env"
-
-load_dotenv(dotenv_path=ENV_PATH, override=True)
-
-MONGODB_URI = os.getenv("MONGODB_URI")
-DATABASE_NAME = os.getenv("DATABASE_NAME")
-
-if not MONGODB_URI or not DATABASE_NAME:
-    raise ValueError(
-        f"MongoDB configuration missing. Check: {ENV_PATH}"
-    )
+from app.database import db_manager, get_collection
 
 
-client = MongoClient(
-    MONGODB_URI,
-    serverSelectionTimeoutMS=5000
-)
+def __getattr__(name: str) -> Any:
+    """Lazily resolve legacy module-level attributes for backwards compatibility."""
+    if name == "client":
+        return db_manager.get_client()
+    if name == "db":
+        return db_manager.get_db()
+    if name == "DATABASE_NAME":
+        return db_manager.get_db().name
+    if name == "candidates_collection":
+        return get_collection("candidates")
+    if name == "jobs_collection":
+        return get_collection("jobs")
+    if name == "match_results_collection":
+        return get_collection("match_results")
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
-db = client[DATABASE_NAME]
 
-
-candidates_collection = db["candidates"]
-jobs_collection = db["jobs"]
-match_results_collection = db["match_results"]
-
-
-def test_connection():
+def test_connection() -> bool:
     try:
-        client.admin.command("ping")
-        print("MongoDB connected successfully!")
-        print("Database:", DATABASE_NAME)
-        return True
-
+        ok = db_manager.ping()
+        if ok:
+            print("MongoDB connected successfully!")
+            print("Database:", db_manager.get_db().name)
+        else:
+            print("MongoDB connection failed.")
+        return ok
     except Exception as error:
         print("MongoDB connection failed:", error)
         return False
 
 
-def insert_candidate(candidate):
-    candidate["created_at"] = datetime.now(timezone.utc)
-    return candidates_collection.insert_one(candidate)
+def insert_candidate(candidate: dict[str, Any]):
+    doc = dict(candidate)
+    doc["created_at"] = datetime.now(timezone.utc)
+    return get_collection("candidates").insert_one(doc)
 
 
-def get_candidates():
-    return list(candidates_collection.find({}, {"resume_text": 0}))
+def get_candidates() -> list[dict[str, Any]]:
+    return list(get_collection("candidates").find({}, {"resume_text": 0}))
 
 
-def insert_job(job):
-    job["created_at"] = datetime.now(timezone.utc)
-    return jobs_collection.insert_one(job)
+def insert_job(job: dict[str, Any]):
+    doc = dict(job)
+    doc["created_at"] = datetime.now(timezone.utc)
+    return get_collection("jobs").insert_one(doc)
 
 
-def save_match_result(result):
-    result["created_at"] = datetime.now(timezone.utc)
-    return match_results_collection.insert_one(result)
+def save_match_result(result: dict[str, Any]):
+    doc = dict(result)
+    doc["created_at"] = datetime.now(timezone.utc)
+    return get_collection("match_results").insert_one(doc)
 
 
 if __name__ == "__main__":
     test_connection()
-    client.close()
+    db_manager.close()

@@ -1,0 +1,21 @@
+Job Title: Junior Python & AI Engineer
+Company: SampleTech Labs
+Location: Pune, India (Hybrid)
+Experience: 0-2 years (Freshers with strong projects welcome)
+
+Responsibilities:
+- Design and build REST APIs using FastAPI and Python.
+- Integrate NLP pipelines with spaCy and Scikit-learn for text classification and extraction.
+- Store and query structured documents in MongoDB and write SQL queries for analytics.
+- Collaborate with frontend engineers using React to deliver intuitive dashboards.
+- Write automated unit tests using Pytest and participate in code reviews.
+
+Requirements:
+- Bachelor's degree in Computer Science, Information Technology, or related engineering field.
+- Solid foundation in Python, SQL, MongoDB, FastAPI, Machine Learning, Pandas, and NumPy.
+- Familiarity with Git, GitHub, and REST API design.
+
+Preferred / Nice to Have:
+- Exposure to Docker, AWS, or CI/CD workflows.
+- Familiarity with Deep Learning (PyTorch or TensorFlow) or Sentence Transformers.
+- Knowledge of React, HTML, CSS, and JavaScript.

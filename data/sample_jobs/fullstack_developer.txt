@@ -1,0 +1,18 @@
+Job Title: Full-Stack Web Developer (React + FastAPI)
+Company: CloudWave Software
+Location: Bengaluru, India (Remote)
+Experience: 1-3 years
+
+Responsibilities:
+- Build responsive, accessible web applications using React, JavaScript, HTML, and CSS.
+- Develop scalable backend REST APIs with FastAPI and PostgreSQL or MongoDB.
+- Implement JWT authentication and role-based data protection.
+- Containerize applications with Docker and deploy on AWS.
+
+Requirements:
+- Bachelor's degree in Computer Science or Software Engineering.
+- 1+ years of experience with React, JavaScript, Python, FastAPI, SQL, and Git.
+- Experience with Docker and cloud deployment (AWS).
+
+Preferred Skills:
+- TypeScript, Tailwind CSS, Node.js, Redis, and CI/CD pipelines.
