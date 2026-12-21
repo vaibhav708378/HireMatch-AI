@@ -173,6 +173,11 @@ def test_full_resume_job_match_gap_improve_tracker_and_dashboard(client):
     assert rep_md.status_code == 200
     assert "HireMatch-AI" in rep_md.text
 
+    rep_pdf = client.get(f"/matching/{analysis_id}/report.pdf", headers=headers)
+    assert rep_pdf.status_code == 200
+    assert rep_pdf.headers["content-type"].startswith("application/pdf")
+    assert rep_pdf.content.startswith(b"%PDF-1.4")
+
     # 5. Skills extracted & skill gap
     sk_res = client.get("/skills/extracted", headers=headers)
     assert sk_res.status_code == 200
@@ -181,6 +186,11 @@ def test_full_resume_job_match_gap_improve_tracker_and_dashboard(client):
     gap_res = client.get(f"/skills/gap/{analysis_id}", headers=headers)
     assert gap_res.status_code == 200
     assert "Docker" in gap_res.json()["gap_analysis"]["missing_skills"]
+
+    roadmap_res = client.get(f"/skills/roadmap/{analysis_id}", headers=headers)
+    assert roadmap_res.status_code == 200
+    assert roadmap_res.json()["roadmap"]["focus_skills"]
+    assert len(roadmap_res.json()["roadmap"]["phases"]) == 3
 
     # 6. Resume improvement & summary generator
     imp = client.post("/resume/improve", headers=headers, json={"resume_id": resume_id, "job_id": job_id})

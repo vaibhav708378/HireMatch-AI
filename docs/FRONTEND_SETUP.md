@@ -38,6 +38,7 @@ Do **not** place database credentials, JWT secrets, or LLM API keys in frontend 
 | `/resumes/:id` | Resume Analysis & Preview |
 | `/jobs` | Job Description Analyzer |
 | `/matching` | Match Results & History |
+| `/compare-jobs` | Explainable comparison across multiple roles |
 | `/skill-gaps` | Skill Gap Analysis |
 | `/improvement` | Resume Improvement & Summary Generator |
 | `/applications` | Application Tracker |

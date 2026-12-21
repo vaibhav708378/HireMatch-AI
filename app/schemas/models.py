@@ -102,6 +102,19 @@ class MatchAnalyzeRequest(BaseModel):
     weights: MatchWeightsInput | None = None
 
 
+class JobComparisonItem(BaseModel):
+    job_title: str = Field(..., min_length=2, max_length=140)
+    company: str = Field(default="", max_length=160)
+    location: str = Field(default="", max_length=140)
+    experience_required: str = Field(default="", max_length=100)
+    job_description: str = Field(..., min_length=20, max_length=30000)
+
+
+class CompareJobsRequest(BaseModel):
+    resume_id: str = Field(..., min_length=1)
+    jobs: list[JobComparisonItem] = Field(..., min_length=2, max_length=5)
+
+
 # Resume Improvement & Summary Schemas
 
 

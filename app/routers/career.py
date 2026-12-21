@@ -93,3 +93,28 @@ def list_interviews(current_user: dict[str, Any] = Depends(get_current_user), db
     require_role(current_user, "candidate")
     sessions = list(db["interview_sessions"].find({"user_id": current_user["id"]}).sort("created_at", DESCENDING).limit(30))
     return {"items": [serialize_doc(item) for item in sessions]}
+
+
+@router.get("/interviews/analytics")
+def interview_analytics(current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "candidate")
+    sessions = list(db["interview_sessions"].find({"user_id": current_user["id"]}, {"role": 1, "created_at": 1, "questions": 1, "answers": 1}).sort("created_at", DESCENDING).limit(100))
+    score_rows = []
+    category_totals: dict[str, list[float]] = {}
+    for session in sessions:
+        categories = {question.get("id"): question.get("category", "other") for question in session.get("questions", [])}
+        for answer in session.get("answers", []):
+            score = (answer.get("feedback") or {}).get("score")
+            if isinstance(score, (int, float)):
+                score_rows.append({"role": session.get("role", "Interview"), "score": float(score), "date": answer.get("created_at")})
+                category = categories.get(answer.get("question_id"), "other")
+                category_totals.setdefault(category, []).append(float(score))
+    recent = sorted(score_rows, key=lambda row: row.get("date") or "", reverse=True)[:20]
+    return {
+        "sessions_created": len(sessions),
+        "answers_reviewed": len(score_rows),
+        "average_practice_score": round(sum(row["score"] for row in score_rows) / len(score_rows), 1) if score_rows else None,
+        "category_averages": [{"category": category, "average_score": round(sum(scores) / len(scores), 1), "answers": len(scores)} for category, scores in sorted(category_totals.items())],
+        "score_history": recent,
+        "notice": "Practice feedback measures rubric coverage and answer structure. It is not a prediction of interview or hiring outcomes.",
+    }

@@ -119,17 +119,18 @@ export default function MatchingPage() {
     }
   };
 
-  const handleExport = async (analysisId) => {
+  const handleExport = async (analysisId, format = 'md') => {
     try {
-      const resp = await api.download(`/matching/${analysisId}/report`);
+      const endpoint = format === 'pdf' ? `/matching/${analysisId}/report.pdf` : `/matching/${analysisId}/report`;
+      const resp = await api.download(endpoint);
       const blob = await resp.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `hirematch-report-${analysisId}.md`;
+      a.download = `hirematch-report-${analysisId}.${format}`;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Report downloaded.');
+      toast.success(`${format.toUpperCase()} report downloaded.`);
     } catch (err) {
       toast.error(err.message || 'Export failed.');
     }
@@ -348,8 +349,11 @@ export default function MatchingPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <button className="btn btn-secondary btn-sm" onClick={() => handleExport(result.id)}>
-                    <Download size={14} /> Report
+                  <button className="btn btn-secondary btn-sm" onClick={() => handleExport(result.id, 'pdf')}>
+                    <Download size={14} /> PDF report
+                  </button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => handleExport(result.id, 'md')}>
+                    Markdown
                   </button>
                   <button className="btn btn-secondary btn-sm" onClick={() => handleSaveTracker(result)}>
                     <Briefcase size={14} /> Track

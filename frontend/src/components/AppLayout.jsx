@@ -39,6 +39,7 @@ const CANDIDATE_NAV_GROUPS = [
     label: 'AI Analysis',
     items: [
       { to: '/matching', label: 'Match Results', icon: GitCompare },
+      { to: '/compare-jobs', label: 'Compare Jobs', icon: GitCompare },
       { to: '/skill-gaps', label: 'Skill Gap Analysis', icon: Target },
       { to: '/improvement', label: 'Resume Improvement', icon: Wand2 },
       { to: '/cover-letter', label: 'Cover Letter', icon: FileSignature },

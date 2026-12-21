@@ -11,6 +11,7 @@ export default function SkillGapPage() {
   const [history, setHistory] = useState([]);
   const [selectedId, setSelectedId] = useState(analysisId || '');
   const [gapData, setGapData] = useState(null);
+  const [roadmap, setRoadmap] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -47,8 +48,14 @@ export default function SkillGapPage() {
       setLoading(true);
       setError('');
       try {
-        const res = await api.get(`/skills/gap/${selectedId}`);
-        if (active) setGapData(res);
+        const [res, roadmapRes] = await Promise.all([
+          api.get(`/skills/gap/${selectedId}`),
+          api.get(`/skills/roadmap/${selectedId}`),
+        ]);
+        if (active) {
+          setGapData(res);
+          setRoadmap(roadmapRes.roadmap);
+        }
       } catch (err) {
         if (active) setError(err.message || 'Failed to load skill gap analysis.');
       } finally {
@@ -211,6 +218,12 @@ export default function SkillGapPage() {
               <p className="text-sm text-muted">All detected required skills are already present in this resume.</p>
             )}
           </div>
+
+          {roadmap && <section className="card mb-4">
+            <div className="card-header"><div><h3>Career Roadmap</h3><p className="text-xs text-muted mt-1">A practical path for {roadmap.job_title}, grounded in this match.</p></div></div>
+            <div className="grid-3 mt-3">{roadmap.phases.map((phase) => <article key={phase.number} className="card" style={{ background: 'var(--bg-page)' }}><span className="badge badge-indigo">Phase {phase.number}</span><h3 className="mt-2">{phase.title}</h3><p className="text-sm mt-2">{phase.objective}</p><ul className="text-sm mt-3" style={{ paddingLeft: 18 }}>{phase.activities.map((activity, index) => <li key={index} style={{ marginBottom: 8 }}>{activity}</li>)}</ul></article>)}</div>
+            <p className="text-xs text-muted mt-3">{roadmap.notice}</p>
+          </section>}
 
           <div className="alert alert-info text-sm">
             <Info size={16} style={{ flexShrink: 0, marginTop: 2 }} />

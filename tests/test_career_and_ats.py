@@ -1,5 +1,6 @@
 from src.ats_analyzer import analyze_ats_compatibility
 from src.career_assistant import evaluate_interview_answer, generate_cover_letter, generate_interview_questions
+from src.skill_gap_analyzer import build_career_roadmap, build_skill_gap_report
 
 
 def test_cover_letter_uses_only_resume_facts_when_llm_is_not_configured():
@@ -54,6 +55,16 @@ def test_ats_estimate_exposes_breakdown_and_document_findings():
     assert report["score_breakdown"]["job_keyword_coverage"] is None
     assert report["checks"]["contact_information"] is True
     assert "specific ATS vendor" in report["method"]
+
+
+def test_career_roadmap_has_learning_evidence_and_resume_integrity_stages():
+    gap_report = build_skill_gap_report(
+        matched_skills=["Python"], missing_skills=["Docker"], related_skills=[], job_title="Backend Engineer"
+    )
+    roadmap = build_career_roadmap(gap_report)
+    assert [phase["number"] for phase in roadmap["phases"]] == [1, 2, 3]
+    assert "Docker" in roadmap["focus_skills"]
+    assert "Only add Docker" in roadmap["phases"][2]["activities"][0]
 
 
 def test_role_gate_rejects_cross_workspace_access():
@@ -114,6 +125,26 @@ def test_recruiter_marketplace_application_and_candidate_ranking_flow(client):
     assert ats.status_code == 200, ats.text
     assert 0 <= ats.json()["analysis"]["ats_score"] <= 100
 
+    comparisons = client.post("/matching/compare", headers=candidate_headers, json={
+        "resume_id": resume_id,
+        "jobs": [
+            {
+                "job_title": "Backend Engineer", "company": "Northwind Labs",
+                "experience_required": "2 years",
+                "job_description": "Required: Python, FastAPI, and MongoDB. Build secure backend APIs and automated tests.",
+            },
+            {
+                "job_title": "Frontend Engineer", "company": "Contoso",
+                "experience_required": "2 years",
+                "job_description": "Required: React, TypeScript, CSS, and browser accessibility. Build responsive web interfaces.",
+            },
+        ],
+    })
+    assert comparisons.status_code == 200, comparisons.text
+    assert comparisons.json()["total"] == 2
+    assert [item["rank"] for item in comparisons.json()["comparisons"]] == [1, 2]
+    assert all(0 <= item["overall_match_score"] <= 100 for item in comparisons.json()["comparisons"])
+
     letter = client.post("/career/cover-letter", headers=candidate_headers, json={"resume_id": resume_id, "job_id": job_id})
     assert letter.status_code == 200, letter.text
     assert "Python Backend Engineer" in letter.json()["letter"]
@@ -124,6 +155,9 @@ def test_recruiter_marketplace_application_and_candidate_ranking_flow(client):
     answer = client.post(f"/career/interviews/{session['id']}/answer", headers=candidate_headers, json={"question_id": session["questions"][0]["id"], "answer": "I would define the problem, explain the approach, test edge cases, and discuss trade-offs with the team."})
     assert answer.status_code == 200, answer.text
     assert 0 <= answer.json()["feedback"]["score"] <= 100
+    interview_analytics = client.get("/career/interviews/analytics", headers=candidate_headers)
+    assert interview_analytics.status_code == 200, interview_analytics.text
+    assert interview_analytics.json()["answers_reviewed"] == 1
 
     applied = client.post(f"/marketplace/jobs/{job_id}/apply", headers=candidate_headers, json={"resume_id": resume_id})
     assert applied.status_code == 201, applied.text

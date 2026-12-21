@@ -107,3 +107,40 @@ def build_skill_gap_report(
             "Never add skills or experience to a resume that you do not actually possess."
         ),
     }
+
+
+def build_career_roadmap(gap_report: dict[str, Any]) -> dict[str, Any]:
+    """Turn evidence-based skill gaps into practical learning and proof stages."""
+    recommendations = gap_report.get("recommendations", [])
+    focus_skills = [item.get("skill", "") for item in recommendations if item.get("skill")]
+    phases = [
+        {
+            "number": 1,
+            "title": "Learn the foundations",
+            "objective": "Build real familiarity with the role's missing requirements.",
+            "activities": [item["action_steps"][0] for item in recommendations if item.get("action_steps")],
+        },
+        {
+            "number": 2,
+            "title": "Build practical evidence",
+            "objective": "Apply each new skill in work you can explain and demonstrate.",
+            "activities": [item["action_steps"][1] for item in recommendations if len(item.get("action_steps", [])) > 1],
+        },
+        {
+            "number": 3,
+            "title": "Update your career materials",
+            "objective": "Describe only completed work and verified experience.",
+            "activities": [item["action_steps"][2] for item in recommendations if len(item.get("action_steps", [])) > 2],
+        },
+    ]
+    if not focus_skills:
+        phases[0]["activities"] = ["Review the job requirements and choose one matched skill to deepen through a practical project."]
+        phases[1]["activities"] = ["Document a concrete example that shows how you applied the selected skill."]
+        phases[2]["activities"] = ["Refresh your resume with accurate evidence from completed work."]
+    return {
+        "job_title": gap_report.get("job_title", "Target role"),
+        "focus_skills": focus_skills,
+        "phases": phases,
+        "matched_skills": gap_report.get("matched_skills", []),
+        "notice": "This is a learning plan, not a hiring prediction. Add resume claims only after gaining the experience described.",
+    }

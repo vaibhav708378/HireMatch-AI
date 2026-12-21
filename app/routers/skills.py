@@ -11,7 +11,7 @@ from pymongo.database import Database
 from app.database import get_db, parse_object_id
 from app.security import get_current_user, require_candidate_user
 from src.skill_extractor import RECRUITMENT_SKILL_CATEGORIES, get_display_name, get_skill_taxonomy
-from src.skill_gap_analyzer import build_skill_gap_report
+from src.skill_gap_analyzer import build_career_roadmap, build_skill_gap_report
 
 router = APIRouter(prefix="/skills", tags=["Skills"], dependencies=[Depends(require_candidate_user)])
 
@@ -98,3 +98,26 @@ def get_skill_gap(
         "company": analysis.get("company"),
         "gap_analysis": report,
     }
+
+
+@router.get("/roadmap/{analysis_id}")
+def get_career_roadmap(
+    analysis_id: str,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: Database = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        oid = parse_object_id(analysis_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid analysis_id.") from exc
+    analysis = db["analyses"].find_one({"_id": oid, "user_id": current_user["id"]})
+    if not analysis:
+        raise HTTPException(status_code=404, detail="Match analysis not found.")
+    gap_report = build_skill_gap_report(
+        matched_skills=analysis.get("matched_skills", []),
+        missing_skills=analysis.get("missing_skills", []),
+        related_skills=analysis.get("related_skills", []),
+        missing_preferred_skills=analysis.get("missing_preferred_skills", []),
+        job_title=analysis.get("job_title", "target role"),
+    )
+    return {"analysis_id": analysis_id, "roadmap": build_career_roadmap(gap_report)}

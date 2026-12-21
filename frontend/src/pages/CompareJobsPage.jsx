@@ -1,0 +1,26 @@
+import React, { useEffect, useState } from 'react';
+import { ArrowDownWideNarrow, Plus, Trash2 } from 'lucide-react';
+import { api } from '../api/client';
+import { useToast } from '../context/ToastContext';
+
+const blankJob = () => ({ job_title: '', company: '', location: '', experience_required: '', job_description: '' });
+export default function CompareJobsPage() {
+  const toast = useToast();
+  const [resumes, setResumes] = useState([]);
+  const [resumeId, setResumeId] = useState('');
+  const [jobs, setJobs] = useState([blankJob(), blankJob()]);
+  const [comparisons, setComparisons] = useState([]);
+  const [loading, setLoading] = useState(false);
+  useEffect(() => { api.get('/resumes?limit=100').then((data) => { const items = data.items || []; setResumes(items); if (items[0]) setResumeId(items[0].id); }).catch((err) => toast.error(err.message || 'Could not load resumes.')); }, []);
+  const updateJob = (index, field, value) => setJobs((items) => items.map((job, i) => i === index ? { ...job, [field]: value } : job));
+  const compare = async (event) => { event.preventDefault(); setLoading(true); try { const data = await api.post('/matching/compare', { resume_id: resumeId, jobs }); setComparisons(data.comparisons || []); toast.success('Job descriptions compared.'); } catch (err) { toast.error(err.message || 'Comparison failed.'); } finally { setLoading(false); } };
+  return <div>
+    <div className="page-header"><div><h1>Compare Job Descriptions</h1><p className="page-subtitle">Compare two to five roles against one resume using the same weighted, explainable matching model.</p></div></div>
+    <form onSubmit={compare}>
+      <div className="card mb-4"><div className="form-group"><label className="form-label">Resume</label><select className="input" required value={resumeId} onChange={(e) => setResumeId(e.target.value)}><option value="">Choose a resume</option>{resumes.map((resume) => <option key={resume.id} value={resume.id}>{resume.filename}</option>)}</select></div></div>
+      <div className="grid-2">{jobs.map((job, index) => <section className="card" key={index}><div className="flex-between"><h2>Role {index + 1}</h2>{jobs.length > 2 && <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove role ${index + 1}`} onClick={() => setJobs((items) => items.filter((_, i) => i !== index))}><Trash2 size={15} /></button>}</div><div className="form-row mt-3"><div className="form-group"><label className="form-label">Job title</label><input className="input" required minLength={2} value={job.job_title} onChange={(e) => updateJob(index, 'job_title', e.target.value)} /></div><div className="form-group"><label className="form-label">Company</label><input className="input" value={job.company} onChange={(e) => updateJob(index, 'company', e.target.value)} /></div></div><div className="form-row"><div className="form-group"><label className="form-label">Location</label><input className="input" value={job.location} onChange={(e) => updateJob(index, 'location', e.target.value)} /></div><div className="form-group"><label className="form-label">Experience required</label><input className="input" value={job.experience_required} onChange={(e) => updateJob(index, 'experience_required', e.target.value)} /></div></div><div className="form-group"><label className="form-label">Job description</label><textarea className="input" required minLength={20} rows={7} value={job.job_description} onChange={(e) => updateJob(index, 'job_description', e.target.value)} /></div></section>)}</div>
+      <div className="flex-between mt-3"><button type="button" className="btn btn-secondary" disabled={jobs.length >= 5} onClick={() => setJobs((items) => [...items, blankJob()])}><Plus size={15} /> Add role</button><button type="submit" className="btn btn-primary" disabled={loading || !resumeId}><ArrowDownWideNarrow size={16} /> {loading ? 'Comparing…' : 'Compare roles'}</button></div>
+    </form>
+    {comparisons.length > 0 && <section className="mt-4"><div className="page-header"><div><h2>Comparison results</h2><p className="page-subtitle">Scores are decision support; review the source resume and role requirements.</p></div></div><div className="grid-2">{comparisons.map((item) => <article className="card" key={`${item.rank}-${item.job_title}-${item.company}`}><div className="flex-between"><div><span className="badge badge-slate">Rank #{item.rank}</span><h2 className="mt-2">{item.job_title}</h2><p>{item.company} · {item.location}</p></div><div className="score-pill"><strong>{item.overall_match_score}%</strong><small>{item.alignment_band}</small></div></div><div className="grid-3 mt-3"><div><div className="text-xs text-muted">Skills</div><strong>{item.weights_used.skills}% weight</strong></div><div><div className="text-xs text-muted">Experience</div><strong>{item.experience_analysis.score}%</strong></div><div><div className="text-xs text-muted">Education</div><strong>{item.education_analysis.score}%</strong></div></div><p className="text-sm mt-3">Matching skills: {item.matched_skills.join(', ') || 'None detected'}</p><p className="text-sm mt-2">Potential gaps: {item.missing_skills.join(', ') || 'None detected'}</p><p className="text-xs text-muted mt-3">{item.explanation}</p></article>)}</div></section>}
+  </div>;
+}

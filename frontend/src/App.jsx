@@ -27,6 +27,7 @@ const CoverLetterPage = lazy(() => import('./pages/CoverLetterPage'));
 const InterviewPage = lazy(() => import('./pages/InterviewPage'));
 const RecruiterPage = lazy(() => import('./pages/RecruiterPage'));
 const RecruiterProfilePage = lazy(() => import('./pages/RecruiterProfilePage'));
+const CompareJobsPage = lazy(() => import('./pages/CompareJobsPage'));
 
 function ProtectedPage({ children }) {
   return (
@@ -64,6 +65,7 @@ export function AppRoutes() {
       <Route path="/resumes/:id" element={<RolePage role="candidate"><ResumeAnalysisPage /></RolePage>} />
       <Route path="/jobs" element={<RolePage role="candidate"><JobAnalyzerPage /></RolePage>} />
       <Route path="/matching" element={<RolePage role="candidate"><MatchingPage /></RolePage>} />
+      <Route path="/compare-jobs" element={<RolePage role="candidate"><CompareJobsPage /></RolePage>} />
       <Route path="/skill-gaps" element={<RolePage role="candidate"><SkillGapPage /></RolePage>} />
       <Route path="/skill-gaps/:analysisId" element={<RolePage role="candidate"><SkillGapPage /></RolePage>} />
       <Route path="/improvement" element={<RolePage role="candidate"><ImprovementPage /></RolePage>} />

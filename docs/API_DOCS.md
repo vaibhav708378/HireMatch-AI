@@ -45,6 +45,7 @@ Authorization: Bearer <access_token>
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | POST | `/matching/analyze` | Bearer | Match `resume_id` vs `job_id` or inline `job_description` |
+| POST | `/matching/compare` | Candidate | Compare one resume against 2–5 job descriptions |
 | GET | `/matching/history` | Bearer | Paginated past analyses |
 | GET | `/matching/{analysis_id}` | Bearer | Full explainable match record |
 | GET | `/matching/{analysis_id}/report` | Bearer | Download Markdown compatibility report |
@@ -112,6 +113,7 @@ Authorization: Bearer <access_token>
 | POST | `/career/interviews` | Candidate | Create role, difficulty, and type-specific practice questions |
 | POST | `/career/interviews/{session_id}/answer` | Candidate | Save an answer and receive explainable practice feedback |
 | GET | `/career/interviews` | Candidate | List private interview sessions |
+| GET | `/career/interviews/analytics` | Candidate | View private practice score and question category analytics |
 
 ## ATS Estimate
 | Method | Endpoint | Auth | Description |
