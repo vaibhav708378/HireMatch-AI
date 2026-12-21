@@ -43,6 +43,11 @@ Do **not** place database credentials, JWT secrets, or LLM API keys in frontend 
 | `/applications` | Application Tracker |
 | `/profile` | User Profile |
 | `/settings` | Scoring Weights & Server Capabilities |
+| `/marketplace` | Live recruiter-posted jobs, recommendations, saves, and applications |
+| `/cover-letter` | Editable factual cover letter drafts |
+| `/interview-prep` | Role-specific interview practice and answer feedback |
+| `/recruiter` | Recruiter dashboard and job management |
+| `/recruiter/jobs` | Applicant ranking and bulk resume screening |
 
 ## 5. Testing & Production Build
 

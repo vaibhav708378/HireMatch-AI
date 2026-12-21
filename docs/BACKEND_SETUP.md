@@ -32,11 +32,13 @@ Generate a secret key:
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-## 4. Optional Integrations
+## 4. AI Integrations
 
-- **Sentence Transformers embeddings**: Uncomment `sentence-transformers>=3.0.0` in `requirements.txt`, install it (requires PyTorch; large download), and set `ENABLE_SENTENCE_TRANSFORMERS=true`. When disabled or unavailable, the matching engine transparently falls back to the local hybrid TF-IDF + keyword + skill-ontology semantic engine.
+- **Sentence Transformers embeddings**: Install from `requirements.txt` and set `ENABLE_SENTENCE_TRANSFORMERS=true`. The configured model is `sentence-transformers/all-MiniLM-L6-v2` and loads lazily on the first match request. When the package or model cannot load, the API reports and uses the local TF-IDF + keyword + skill-ontology fallback.
 - **External LLM summaries**: Set `LLM_PROVIDER=gemini` or `LLM_PROVIDER=openai` along with `LLM_API_KEY` (and optional `LLM_MODEL`). Kept strictly on the backend. Falls back to the factual NLP template engine if unconfigured or unreachable.
 - **Password reset emails**: Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, and `FRONTEND_BASE_URL`.
+
+The marketplace contains recruiter-created job posts only. Files under `data/sample_jobs` are development examples and are not imported as live listings.
 
 ## 5. Run Backend Server
 
@@ -50,7 +52,7 @@ uvicorn app.main:app --reload
 
 ## 6. MongoDB Indexes & Security
 
-On startup, `app/database.py` creates collections with JSON schema validation (`users`, `applications`) and indexes for fast user-isolated queries plus TTL expiration indexes for `revoked_tokens` and `password_resets`.
+On startup, `app/database.py` creates indexes for users, profiles, resumes, analyses, applications, published jobs, saved jobs, bulk screenings, and interview sessions. Password reset and revoked-token collections use TTL expiration indexes.
 
 ## 7. Running Backend Tests
 

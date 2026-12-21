@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: hirematch-ai-api
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_NAME
+        value: hirematch_ai
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ENABLE_SENTENCE_TRANSFORMERS
+        value: "true"
+      - key: SENTENCE_TRANSFORMER_MODEL
+        value: sentence-transformers/all-MiniLM-L6-v2

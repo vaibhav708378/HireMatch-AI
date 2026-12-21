@@ -11,10 +11,10 @@ from pymongo.database import Database
 
 from app.database import get_db, serialize_doc
 from app.routers.applications import ALL_STATUSES
-from app.security import get_current_user
+from app.security import get_current_user, require_candidate_user
 from src.skill_extractor import get_display_name
 
-router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
+router = APIRouter(prefix="/dashboard", tags=["Dashboard"], dependencies=[Depends(require_candidate_user)])
 
 
 @router.get("/stats")

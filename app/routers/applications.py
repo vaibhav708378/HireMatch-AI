@@ -12,9 +12,9 @@ from pymongo.database import Database
 
 from app.database import get_db, parse_object_id, serialize_doc
 from app.schemas.models import ApplicationCreateRequest, ApplicationUpdateRequest
-from app.security import get_current_user
+from app.security import get_current_user, require_candidate_user
 
-router = APIRouter(prefix="/applications", tags=["Applications"])
+router = APIRouter(prefix="/applications", tags=["Applications"], dependencies=[Depends(require_candidate_user)])
 
 ALL_STATUSES = ["Interested", "Applied", "Assessment", "Interview", "Rejected", "Offer"]
 

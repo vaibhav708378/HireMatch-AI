@@ -9,11 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.database import Database
 
 from app.database import get_db, parse_object_id
-from app.security import get_current_user
+from app.security import get_current_user, require_candidate_user
 from src.skill_extractor import RECRUITMENT_SKILL_CATEGORIES, get_display_name, get_skill_taxonomy
 from src.skill_gap_analyzer import build_skill_gap_report
 
-router = APIRouter(prefix="/skills", tags=["Skills"])
+router = APIRouter(prefix="/skills", tags=["Skills"], dependencies=[Depends(require_candidate_user)])
 
 
 @router.get("/taxonomy")

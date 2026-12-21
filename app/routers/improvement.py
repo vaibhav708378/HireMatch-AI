@@ -10,13 +10,13 @@ from pymongo.database import Database
 from app.config import get_settings
 from app.database import get_db, parse_object_id
 from app.schemas.models import ResumeImproveRequest, SummaryGenerateRequest
-from app.security import get_current_user
+from app.security import get_current_user, require_candidate_user
 from src.resume_improver import (
     analyze_resume_improvements,
     generate_professional_summaries,
 )
 
-router = APIRouter(prefix="/resume", tags=["Resume Improvement"])
+router = APIRouter(prefix="/resume", tags=["Resume Improvement"], dependencies=[Depends(require_candidate_user)])
 
 
 def _load_resume_and_job(

@@ -11,9 +11,9 @@ from pymongo.database import Database
 from app.config import get_settings
 from app.database import get_db, parse_object_id, serialize_doc
 from app.schemas.models import ProfileUpdateRequest
-from app.security import get_current_user
+from app.security import get_current_user, require_candidate_user
 
-router = APIRouter(prefix="/profile", tags=["Profile & Settings"])
+router = APIRouter(prefix="/profile", tags=["Profile & Settings"], dependencies=[Depends(require_candidate_user)])
 
 
 def _ensure_profile(user: dict[str, Any], db: Database) -> dict[str, Any]:

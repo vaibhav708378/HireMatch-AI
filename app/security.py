@@ -209,3 +209,8 @@ def require_role(user: dict[str, Any], expected_role: str) -> dict[str, Any]:
             detail=f"This endpoint requires a {expected_role} account.",
         )
     return user
+
+
+def require_candidate_user(user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    """Reusable dependency for candidate-only routers."""
+    return require_role(user, "candidate")

@@ -521,6 +521,7 @@ def extract_skills_detailed(text: str) -> dict[str, Any]:
             "display_skills": [],
             "categorized_skills": {},
             "categorized_display": {},
+            "recruitment_categories": {},
             "frameworks_and_libraries": [],
             "details": [],
         }

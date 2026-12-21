@@ -91,7 +91,8 @@ def create_app() -> FastAPI:
         now = time.monotonic()
         is_auth = request.url.path.startswith(("/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password"))
         limit = settings.auth_rate_limit_per_minute if is_auth else settings.api_rate_limit_per_minute
-        window = request_windows[client_host]
+        window_key = f"{client_host}:{request.url.path}" if is_auth else f"{client_host}:api"
+        window = request_windows[window_key]
         while window and now - window[0] >= 60:
             window.popleft()
         if len(window) >= limit:

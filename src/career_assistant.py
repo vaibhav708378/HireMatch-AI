@@ -7,8 +7,14 @@ import re
 from typing import Any
 
 from src.resume_improver import _call_external_llm
-from src.skill_extractor import extract_skills_detailed
+from src.skill_extractor import extract_skills_detailed, get_display_name
 from src.text_preprocessing import extract_keywords
+
+
+def _entry_text(entry: Any) -> str:
+    if isinstance(entry, dict):
+        return str(entry.get("raw") or entry.get("name") or "")
+    return str(entry or "")
 
 
 def generate_cover_letter(
@@ -25,9 +31,9 @@ def generate_cover_letter(
         "candidate_name": resume.get("candidate_name") or resume.get("full_name") or "",
         "resume_summary": resume.get("summary") or "",
         "skills": resume.get("technical_skills") or resume.get("skills") or [],
-        "experience": [e.get("raw", "") for e in (resume.get("work_experience") or [])[:4]],
-        "projects": [p.get("raw", "") for p in (resume.get("projects") or [])[:3]],
-        "education": [e.get("raw", "") for e in (resume.get("education") or [])[:2]],
+        "experience": [_entry_text(e) for e in (resume.get("work_experience") or [])[:4]],
+        "projects": [_entry_text(p) for p in (resume.get("projects") or [])[:3]],
+        "education": [_entry_text(e) for e in (resume.get("education") or [])[:2]],
     }
     prompt = (
         "Write a concise, professional cover letter using only the supplied resume facts. "
@@ -36,7 +42,14 @@ def generate_cover_letter(
         f"Role: {job_title}\nCompany: {company or 'the hiring team'}\n"
         f"Job description: {job_description[:9000]}\nCandidate facts: {facts}"
     )
-    generated = _call_external_llm(prompt, llm_provider, llm_api_key, llm_model) if llm_provider and llm_api_key else None
+    generated = _call_external_llm(
+        prompt,
+        llm_provider,
+        llm_api_key,
+        llm_model,
+        system_prompt="Write a concise cover letter grounded only in candidate resume facts and the supplied job description. Do not invent qualifications, experience, metrics, or projects.",
+        max_tokens=650,
+    ) if llm_provider and llm_api_key else None
     if generated:
         return {"letter": generated, "generation_mode": f"llm:{llm_provider}", "factuality_notice": "Review every statement against your resume before sending."}
 
@@ -73,9 +86,11 @@ def generate_interview_questions(
 ) -> list[dict[str, Any]]:
     """Build role-specific questions from extracted job skills and resume projects."""
     target_text = f"{role}\n{job_description}"
-    skills = extract_skills_detailed(target_text).get("skills", [])[:8]
+    skills = [get_display_name(skill) for skill in extract_skills_detailed(target_text).get("skills", [])[:8]]
     projects = (resume or {}).get("projects") or []
-    project_name = (projects[0].get("name") or projects[0].get("raw", "your project")) if projects else "a project from your resume"
+    project_name = _entry_text(projects[0]) if projects else "a project from your resume"
+    if not project_name:
+        project_name = "a project from your resume"
     if llm_provider and llm_api_key:
         prompt = (
             "Return a JSON array of 5 interview question objects. Each object must have category, question, "

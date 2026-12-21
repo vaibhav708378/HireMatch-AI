@@ -25,11 +25,11 @@ describe('HireMatch-AI Frontend', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the landing page with primary CTAs', () => {
+  it('renders the landing page with primary CTAs', async () => {
     renderAt('/');
-    expect(screen.getByRole('heading', { name: /find your perfect career match/i })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /get started/i }).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByRole('link', { name: /login/i }).length).toBeGreaterThanOrEqual(1);
+    expect(await screen.findByRole('heading', { name: /find your perfect career match/i })).toBeInTheDocument();
+    expect((await screen.findAllByRole('link', { name: /get started/i })).length).toBeGreaterThanOrEqual(1);
+    expect((await screen.findAllByRole('link', { name: /login/i })).length).toBeGreaterThanOrEqual(1);
   });
 
   it('redirects unauthenticated users from /dashboard to /login', async () => {
@@ -64,10 +64,10 @@ describe('HireMatch-AI Frontend', () => {
     const user = userEvent.setup();
     renderAt('/register');
 
-    await user.type(screen.getByLabelText(/full name/i), 'Test User');
-    await user.type(screen.getByLabelText(/email address/i), 'test@example.com');
-    await user.type(screen.getByLabelText(/^password$/i), 'short');
-    await user.type(screen.getByLabelText(/confirm password/i), 'short');
+    await user.type(await screen.findByLabelText(/full name/i), 'Test User');
+    await user.type(await screen.findByLabelText(/email address/i), 'test@example.com');
+    await user.type(await screen.findByLabelText(/^password$/i), 'short');
+    await user.type(await screen.findByLabelText(/confirm password/i), 'short');
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
     expect(await screen.findByText(/at least 8 characters/i)).toBeInTheDocument();

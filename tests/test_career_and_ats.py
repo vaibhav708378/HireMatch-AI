@@ -67,3 +67,83 @@ def test_role_gate_rejects_cross_workspace_access():
         assert exc.status_code == 403
     else:
         raise AssertionError("candidate access to recruiter routes should be rejected")
+
+
+def test_recruiter_marketplace_application_and_candidate_ranking_flow(client):
+    recruiter = client.post("/auth/register", json={
+        "full_name": "Recruiter User", "email": "recruiter-flow@example.com",
+        "password": "Password123", "role": "recruiter",
+    })
+    assert recruiter.status_code == 201, recruiter.text
+    recruiter_headers = {"Authorization": f"Bearer {recruiter.json()['access_token']}"}
+    assert recruiter.json()["user"]["role"] == "recruiter"
+
+    posted = client.post("/recruiter/jobs", headers=recruiter_headers, json={
+        "job_title": "Python Backend Engineer", "company": "Northwind Labs",
+        "location": "Pune", "employment_type": "Full-time", "is_remote": False,
+        "salary_range": "", "experience_required": "2 years",
+        "job_description": "Required: Python and FastAPI. Build secure backend APIs, write tests, and support MongoDB services.",
+        "status": "published",
+    })
+    assert posted.status_code == 201, posted.text
+    job_id = posted.json()["job"]["id"]
+
+    candidate = client.post("/auth/register", json={
+        "full_name": "Asha Candidate", "email": "candidate-flow@example.com",
+        "password": "Password123", "role": "candidate",
+    })
+    assert candidate.status_code == 201, candidate.text
+    candidate_headers = {"Authorization": f"Bearer {candidate.json()['access_token']}"}
+    resume_text = (
+        "Asha Candidate\nasha@example.com\n+91 9876543210\n\n"
+        "SUMMARY\nBackend developer building reliable API services.\n\n"
+        "SKILLS\nPython, FastAPI, MongoDB, SQL, pytest\n\n"
+        "EXPERIENCE\nBackend Engineer | 2022 - 2024\nBuilt REST APIs and automated tests.\n\n"
+        "EDUCATION\nBachelor of Engineering in Computer Science\n"
+    )
+    uploaded = client.post("/resumes/upload", headers=candidate_headers, files={"file": ("asha-resume.txt", resume_text.encode(), "text/plain")})
+    assert uploaded.status_code == 201, uploaded.text
+    resume_id = uploaded.json()["resume"]["id"]
+
+    listing = client.get(f"/marketplace/jobs?resume_id={resume_id}", headers=candidate_headers)
+    assert listing.status_code == 200, listing.text
+    assert listing.json()["items"][0]["id"] == job_id
+    assert 0 <= listing.json()["items"][0]["match"]["score"] <= 100
+
+    ats = client.post("/resumes/ats-score", headers=candidate_headers, json={"resume_id": resume_id, "job_description": "Required: Python and FastAPI. Build secure backend APIs."})
+    assert ats.status_code == 200, ats.text
+    assert 0 <= ats.json()["analysis"]["ats_score"] <= 100
+
+    letter = client.post("/career/cover-letter", headers=candidate_headers, json={"resume_id": resume_id, "job_id": job_id})
+    assert letter.status_code == 200, letter.text
+    assert "Python Backend Engineer" in letter.json()["letter"]
+
+    interview = client.post("/career/interviews", headers=candidate_headers, json={"role": "Python Backend Engineer", "difficulty": "intermediate", "interview_type": "mixed", "resume_id": resume_id, "job_description": "Required: Python and FastAPI."})
+    assert interview.status_code == 200, interview.text
+    session = interview.json()["session"]
+    answer = client.post(f"/career/interviews/{session['id']}/answer", headers=candidate_headers, json={"question_id": session["questions"][0]["id"], "answer": "I would define the problem, explain the approach, test edge cases, and discuss trade-offs with the team."})
+    assert answer.status_code == 200, answer.text
+    assert 0 <= answer.json()["feedback"]["score"] <= 100
+
+    applied = client.post(f"/marketplace/jobs/{job_id}/apply", headers=candidate_headers, json={"resume_id": resume_id})
+    assert applied.status_code == 201, applied.text
+    duplicate = client.post(f"/marketplace/jobs/{job_id}/apply", headers=candidate_headers, json={"resume_id": resume_id})
+    assert duplicate.status_code == 409
+
+    ranked = client.get(f"/recruiter/jobs/{job_id}/candidates", headers=recruiter_headers)
+    assert ranked.status_code == 200, ranked.text
+    assert ranked.json()["total"] == 1
+    assert ranked.json()["candidates"][0]["candidate_email"] == "candidate-flow@example.com"
+
+    bulk = client.post(f"/recruiter/jobs/{job_id}/screen", headers=recruiter_headers, files=[
+        ("files", ("bulk-resume.txt", resume_text.encode(), "text/plain")),
+    ])
+    assert bulk.status_code == 201, bulk.text
+    assert bulk.json()["screened"][0]["filename"] == "bulk-resume.txt"
+    assert client.get(f"/recruiter/jobs/{job_id}/screenings", headers=recruiter_headers).json()["total"] == 1
+
+    status_update = client.patch(f"/recruiter/applications/{applied.json()['application']['id']}/status?status=Interview", headers=recruiter_headers)
+    assert status_update.status_code == 200, status_update.text
+    assert client.get("/recruiter/dashboard", headers=candidate_headers).status_code == 403
+    assert client.get("/marketplace/jobs", headers=recruiter_headers).status_code == 403
+    assert client.get("/resumes", headers=recruiter_headers).status_code == 403

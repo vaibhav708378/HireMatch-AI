@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
 from pymongo import DESCENDING
 from pymongo.database import Database
 
@@ -18,6 +18,7 @@ from app.schemas.models import RecruiterJobCreateRequest, RecruiterJobUpdateRequ
 from app.security import get_current_user, require_role
 from src.job_analyzer import analyze_job_description
 from src.job_matcher import compute_detailed_match
+from app.routers.resumes import _process_and_store_upload, _safe_delete_file
 
 router = APIRouter(prefix="/recruiter", tags=["Recruiter Workspace"])
 
@@ -144,6 +145,73 @@ def rank_job_candidates(job_id: str, status_filter: str = Query(default="", alia
     for index, item in enumerate(ranked, 1):
         item["rank"] = index
     return {"job": {"id": str(job["_id"]), "job_title": job["job_title"], "company": job["company"]}, "candidates": ranked, "total": len(ranked), "decision_support_notice": "Ranking is explainable decision support only; it must not replace human review."}
+
+
+@router.post("/jobs/{job_id}/screen", status_code=status.HTTP_201_CREATED)
+async def bulk_screen_resumes(
+    job_id: str,
+    files: list[UploadFile] = File(...),
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: Database = Depends(get_db),
+) -> dict[str, Any]:
+    """Parse and rank up to 20 recruiter-supplied resumes against an owned job."""
+    require_role(current_user, "recruiter")
+    job = _owned_job(job_id, current_user["id"], db)
+    if not files:
+        raise HTTPException(status_code=422, detail="Upload at least one resume.")
+    if len(files) > 20:
+        raise HTTPException(status_code=413, detail="Upload up to 20 resumes per screening batch.")
+    settings = get_settings()
+    results = []
+    errors = []
+    for upload in files:
+        stored_filename = None
+        try:
+            filename, stored_filename, _file_hash, size, resume = await _process_and_store_upload(upload)
+            match = compute_detailed_match(resume, job, weights=settings.default_weights.as_percentages(), enable_sentence_transformers=settings.enable_sentence_transformers, sentence_transformer_model=settings.sentence_transformer_model)
+            now = datetime.now(timezone.utc)
+            screening = {
+                "recruiter_id": current_user["id"],
+                "job_id": job_id,
+                "filename": filename,
+                "file_size_bytes": size,
+                "candidate_name": resume.get("candidate_name", "Not detected"),
+                "email": resume.get("primary_email"),
+                "skills": resume.get("skills", []),
+                "education": resume.get("education", []),
+                "experience_info": resume.get("experience_info", {}),
+                "overall_match_score": match["overall_match_score"],
+                "matched_skills": match["matched_skills"],
+                "missing_skills": match["missing_skills"],
+                "experience_analysis": match["experience_analysis"],
+                "education_analysis": match["education_analysis"],
+                "ranking_explanation": "Weighted skill, text, experience, and education comparison; review the resume and use human judgment.",
+                "created_at": now,
+            }
+            inserted = db["recruiter_screenings"].insert_one(screening)
+            screening["_id"] = inserted.inserted_id
+            results.append(serialize_doc(screening))
+        except HTTPException as exc:
+            errors.append({"filename": upload.filename or "resume", "detail": exc.detail})
+        except Exception as exc:
+            logger.exception("Bulk resume screening failed for one file (%s)", type(exc).__name__)
+            errors.append({"filename": upload.filename or "resume", "detail": "Could not parse or score this file."})
+        finally:
+            if stored_filename:
+                _safe_delete_file(stored_filename)
+            await upload.close()
+    results.sort(key=lambda item: item["overall_match_score"], reverse=True)
+    for index, item in enumerate(results, 1):
+        item["rank"] = index
+    return {"job_id": job_id, "screened": results, "errors": errors, "decision_support_notice": "This ranking must not be used for automatic rejection and excludes demographic or protected-characteristic features."}
+
+
+@router.get("/jobs/{job_id}/screenings")
+def list_bulk_screenings(job_id: str, current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    _owned_job(job_id, current_user["id"], db)
+    items = [serialize_doc(doc) for doc in db["recruiter_screenings"].find({"recruiter_id": current_user["id"], "job_id": job_id}).sort("overall_match_score", DESCENDING)]
+    return {"items": items, "total": len(items)}
 
 
 @router.patch("/applications/{application_id}/status")

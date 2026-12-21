@@ -19,6 +19,7 @@ from app.schemas.models import ATSScoreRequest
 from app.security import (
     ALLOWED_EXTENSIONS,
     get_current_user,
+    require_candidate_user,
     sanitize_filename,
     validate_file_magic,
     validate_safe_upload_path,
@@ -27,7 +28,7 @@ from src.resume_parser import ResumeExtractionError, parse_resume
 from src.ats_analyzer import analyze_ats_compatibility
 
 logger = logging.getLogger("hirematch.resumes")
-router = APIRouter(prefix="/resumes", tags=["Resumes"])
+router = APIRouter(prefix="/resumes", tags=["Resumes"], dependencies=[Depends(require_candidate_user)])
 
 
 @router.post("/ats-score")

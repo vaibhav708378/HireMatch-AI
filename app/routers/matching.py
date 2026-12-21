@@ -13,12 +13,12 @@ from pymongo.database import Database
 from app.config import get_settings
 from app.database import get_db, parse_object_id, serialize_doc
 from app.schemas.models import MatchAnalyzeRequest
-from app.security import get_current_user
+from app.security import get_current_user, require_candidate_user
 from src.job_analyzer import analyze_job_description
 from src.job_matcher import compute_detailed_match
 from src.report_generator import generate_match_report_markdown
 
-router = APIRouter(prefix="/matching", tags=["Matching"])
+router = APIRouter(prefix="/matching", tags=["Matching"], dependencies=[Depends(require_candidate_user)])
 
 
 @router.post("/analyze", status_code=status.HTTP_201_CREATED)

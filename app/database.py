@@ -149,6 +149,10 @@ class DatabaseManager:
                 unique=True,
                 name="uniq_saved_job_per_candidate",
             )
+            db["recruiter_screenings"].create_index(
+                [("recruiter_id", ASCENDING), ("job_id", ASCENDING), ("created_at", DESCENDING)],
+                name="idx_recruiter_screenings_owner_job_created",
+            )
             db["interview_sessions"].create_index(
                 [("user_id", ASCENDING), ("created_at", DESCENDING)],
                 name="idx_interview_sessions_user_created",

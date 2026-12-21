@@ -82,3 +82,40 @@ Authorization: Bearer <access_token>
 |---|---|---|---|
 | GET | `/profile` | Bearer | Profile, default weights, server capability flags |
 | PUT | `/profile` | Bearer | Update profile & normalized scoring weights |
+
+## Job Marketplace (`/marketplace`)
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/marketplace/jobs` | Candidate | Search live recruiter postings; optionally rank using `resume_id` |
+| GET | `/marketplace/saved` | Candidate | List saved published jobs |
+| PUT | `/marketplace/jobs/{job_id}/save` | Candidate | Save a published job |
+| DELETE | `/marketplace/jobs/{job_id}/save` | Candidate | Remove a saved job |
+| POST | `/marketplace/jobs/{job_id}/apply` | Candidate | Apply with an owned `resume_id` |
+
+## Recruiter Workspace (`/recruiter`)
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET / PUT | `/recruiter/profile` | Recruiter | Read or update the company profile |
+| GET | `/recruiter/dashboard` | Recruiter | Posting, application, and status counts |
+| POST / GET | `/recruiter/jobs` | Recruiter | Create and list owned job postings |
+| PUT / DELETE | `/recruiter/jobs/{job_id}` | Recruiter | Update or close an owned posting |
+| GET | `/recruiter/jobs/{job_id}/candidates` | Recruiter | Explainable applicant ranking for that recruiter’s job |
+| POST | `/recruiter/jobs/{job_id}/screen` | Recruiter | Parse and screen up to 20 PDF, DOCX, or TXT resumes |
+| GET | `/recruiter/jobs/{job_id}/screenings` | Recruiter | Retrieve saved bulk screening results |
+| PATCH | `/recruiter/applications/{application_id}/status` | Recruiter | Update status for an application to the recruiter’s own job |
+| GET | `/recruiter/jobs/{job_id}/candidates.csv` | Recruiter | Export applicant details to CSV |
+
+## Career AI (`/career`)
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/career/cover-letter` | Candidate | Draft a factual role-specific cover letter, with optional LLM support |
+| POST | `/career/interviews` | Candidate | Create role, difficulty, and type-specific practice questions |
+| POST | `/career/interviews/{session_id}/answer` | Candidate | Save an answer and receive explainable practice feedback |
+| GET | `/career/interviews` | Candidate | List private interview sessions |
+
+## ATS Estimate
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| POST | `/resumes/ats-score` | Bearer | Explainable structure, parsing, contact, and optional job-skill estimate |
+
+Registration accepts a role of `candidate` or `recruiter`. Existing accounts without a stored role are treated as candidates.
