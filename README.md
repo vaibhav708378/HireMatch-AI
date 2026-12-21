@@ -9,11 +9,11 @@ An explainable recruitment and career platform for candidates and recruiters. Ca
 - Register and sign in as a candidate with bcrypt password hashing and JWT session revocation on logout.
 - Upload, replace, and manage PDF, DOCX, or TXT resumes. Parsing extracts contact details, skills, experience, education, projects, and certifications.
 - Analyze job descriptions and compare them with a resume using a configurable weighted score for skills, text similarity, experience, and education.
-- Review matching skills, skill gaps, score contributions, and a Markdown report.
+- Review matching skills, skill gaps, score contributions, and downloadable Markdown or PDF reports.
 - Review a transparent ATS compatibility estimate based on document structure, contact information, extraction quality, length, and optional job skill coverage.
 - Browse and save live recruiter-created openings. Recommendations are computed from a selected resume; sample files are not shown as live listings.
 - Apply to a job with an owned resume and follow application status in the candidate tracker.
-- Get factual resume improvement suggestions and summaries, draft an editable cover letter, and create interview practice questions with answer feedback.
+- Get factual resume improvement suggestions and summaries, a role-specific learning roadmap, an editable cover letter draft, and interview practice with answer feedback and performance analytics.
 - View application counts and match history in the candidate dashboard.
 
 ### Recruiter workspace
@@ -113,6 +113,7 @@ Interactive OpenAPI documentation is at /docs. A fuller route reference is in do
 - Candidate marketplace and saved jobs: /marketplace
 - Recruiter profiles, postings, candidate ranking, and bulk screening: /recruiter
 - Cover letters and interview practice: /career
+- Skill-gap roadmaps: /skills/roadmap/{analysis_id}
 - Application tracking: /applications
 - Candidate dashboard and profile: /dashboard and /profile
 - Skill extraction and gaps: /skills

@@ -1,5 +1,10 @@
+from io import BytesIO
+
+from pypdf import PdfReader
+
 from src.ats_analyzer import analyze_ats_compatibility
 from src.career_assistant import evaluate_interview_answer, generate_cover_letter, generate_interview_questions
+from src.report_generator import generate_match_report_pdf
 from src.skill_gap_analyzer import build_career_roadmap, build_skill_gap_report
 
 
@@ -65,6 +70,13 @@ def test_career_roadmap_has_learning_evidence_and_resume_integrity_stages():
     assert [phase["number"] for phase in roadmap["phases"]] == [1, 2, 3]
     assert "Docker" in roadmap["focus_skills"]
     assert "Only add Docker" in roadmap["phases"][2]["activities"][0]
+
+
+def test_match_pdf_report_is_a_readable_paginated_pdf():
+    pdf_bytes = generate_match_report_pdf("# HireMatch-AI Report\n\nOverall Match Score: 82%\n")
+    reader = PdfReader(BytesIO(pdf_bytes))
+    assert len(reader.pages) == 1
+    assert "Overall Match Score: 82%" in reader.pages[0].extract_text()
 
 
 def test_role_gate_rejects_cross_workspace_access():

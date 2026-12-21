@@ -39,7 +39,7 @@ Do **not** place database credentials, JWT secrets, or LLM API keys in frontend 
 | `/jobs` | Job Description Analyzer |
 | `/matching` | Match Results & History |
 | `/compare-jobs` | Explainable comparison across multiple roles |
-| `/skill-gaps` | Skill Gap Analysis |
+| `/skill-gaps` | Skill Gap Analysis and Career Roadmap |
 | `/improvement` | Resume Improvement & Summary Generator |
 | `/applications` | Application Tracker |
 | `/profile` | User Profile |

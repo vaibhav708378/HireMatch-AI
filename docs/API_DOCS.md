@@ -49,6 +49,7 @@ Authorization: Bearer <access_token>
 | GET | `/matching/history` | Bearer | Paginated past analyses |
 | GET | `/matching/{analysis_id}` | Bearer | Full explainable match record |
 | GET | `/matching/{analysis_id}/report` | Bearer | Download Markdown compatibility report |
+| GET | `/matching/{analysis_id}/report.pdf` | Bearer | Download PDF compatibility report |
 | DELETE | `/matching/{analysis_id}` | Bearer | Delete match analysis |
 
 ## Skills (`/skills`)
@@ -57,6 +58,7 @@ Authorization: Bearer <access_token>
 | GET | `/skills/taxonomy` | Bearer | Current skill categories & display names |
 | GET | `/skills/extracted` | Bearer | Aggregated skills across user's resumes (`?resume_id=` optional) |
 | GET | `/skills/gap/{analysis_id}` | Bearer | Matched, missing, transferable skills + action steps |
+| GET | `/skills/roadmap/{analysis_id}` | Bearer | Three phase, evidence-based learning roadmap |
 
 ## Resume Improvement (`/resume`)
 | Method | Endpoint | Auth | Description |
