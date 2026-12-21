@@ -66,6 +66,7 @@ def register(payload: RegisterRequest, db: Database = Depends(get_db)) -> dict[s
     user_doc = {
         "full_name": payload.full_name.strip(),
         "email": email_norm,
+        "role": payload.role,
         "password_hash": hash_password(payload.password),
         "is_active": True,
         "created_at": now,
@@ -83,8 +84,8 @@ def register(payload: RegisterRequest, db: Database = Depends(get_db)) -> dict[s
     user_id = str(res.inserted_id)
 
     settings = get_settings()
-    db["user_profiles"].insert_one(
-        {
+    if payload.role == "candidate":
+        db["user_profiles"].insert_one({
             "user_id": user_id,
             "full_name": user_doc["full_name"],
             "email": email_norm,
@@ -100,8 +101,28 @@ def register(payload: RegisterRequest, db: Database = Depends(get_db)) -> dict[s
             "compact_tables": False,
             "created_at": now,
             "updated_at": now,
-        }
-    )
+        })
+        db["candidate_profiles"].insert_one({
+            "user_id": user_id,
+            "headline": "",
+            "location": "",
+            "preferred_locations": [],
+            "target_role": "",
+            "created_at": now,
+            "updated_at": now,
+        })
+    else:
+        db["recruiter_profiles"].insert_one({
+            "user_id": user_id,
+            "company_name": "",
+            "company_website": "",
+            "industry": "",
+            "company_size": "",
+            "location": "",
+            "bio": "",
+            "created_at": now,
+            "updated_at": now,
+        })
 
     token, _jti, expires_at = create_access_token(user_id=user_id, email=email_norm)
 
@@ -114,6 +135,7 @@ def register(payload: RegisterRequest, db: Database = Depends(get_db)) -> dict[s
             "id": user_id,
             "full_name": user_doc["full_name"],
             "email": email_norm,
+            "role": payload.role,
             "created_at": now.isoformat(),
         },
     }
@@ -154,6 +176,7 @@ def login(payload: LoginRequest, db: Database = Depends(get_db)) -> dict[str, An
             "id": user_id,
             "full_name": user["full_name"],
             "email": user["email"],
+            "role": user.get("role", "candidate"),
             "created_at": user.get("created_at"),
         },
     }

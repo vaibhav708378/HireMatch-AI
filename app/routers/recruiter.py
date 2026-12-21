@@ -1,0 +1,175 @@
+"""Recruiter company profile, job management, and applicant ranking."""
+
+from __future__ import annotations
+
+import csv
+import io
+import re
+from datetime import datetime, timezone
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pymongo import DESCENDING
+from pymongo.database import Database
+
+from app.config import get_settings
+from app.database import get_db, parse_object_id, serialize_doc
+from app.schemas.models import RecruiterJobCreateRequest, RecruiterJobUpdateRequest, RecruiterProfileUpdateRequest
+from app.security import get_current_user, require_role
+from src.job_analyzer import analyze_job_description
+from src.job_matcher import compute_detailed_match
+
+router = APIRouter(prefix="/recruiter", tags=["Recruiter Workspace"])
+
+
+def _owned_job(job_id: str, recruiter_id: str, db: Database) -> dict[str, Any]:
+    try:
+        oid = parse_object_id(job_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid job_id.") from exc
+    job = db["recruiter_jobs"].find_one({"_id": oid, "recruiter_id": recruiter_id})
+    if not job:
+        raise HTTPException(status_code=404, detail="Job posting not found.")
+    return job
+
+
+@router.get("/profile")
+def get_recruiter_profile(current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    profile = db["recruiter_profiles"].find_one({"user_id": current_user["id"]}) or {"user_id": current_user["id"], "company_name": "", "company_website": "", "industry": "", "company_size": "", "location": "", "bio": ""}
+    return {"profile": serialize_doc(profile)}
+
+
+@router.put("/profile")
+def update_recruiter_profile(payload: RecruiterProfileUpdateRequest, current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    updates = {k: (v.strip() if isinstance(v, str) else v) for k, v in payload.model_dump(exclude_none=True).items()}
+    if "company_website" in updates and updates["company_website"] and not re.match(r"^https?://", updates["company_website"], re.I):
+        raise HTTPException(status_code=422, detail="Company website must start with http:// or https://.")
+    now = datetime.now(timezone.utc)
+    updates["updated_at"] = now
+    db["recruiter_profiles"].update_one({"user_id": current_user["id"]}, {"$set": updates, "$setOnInsert": {"user_id": current_user["id"], "created_at": now}}, upsert=True)
+    profile = db["recruiter_profiles"].find_one({"user_id": current_user["id"]})
+    return {"message": "Company profile saved.", "profile": serialize_doc(profile)}
+
+
+@router.get("/dashboard")
+def recruiter_dashboard(current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    jobs = list(db["recruiter_jobs"].find({"recruiter_id": current_user["id"]}, {"job_title": 1, "company": 1, "status": 1, "created_at": 1}).sort("created_at", DESCENDING).limit(10))
+    job_ids = [str(job["_id"]) for job in jobs]
+    apps_query = {"recruiter_id": current_user["id"]}
+    pipeline = [{"$match": apps_query}, {"$group": {"_id": "$status", "count": {"$sum": 1}}}]
+    statuses = {row["_id"]: row["count"] for row in db["applications"].aggregate(pipeline)}
+    return {"totals": {"jobs": db["recruiter_jobs"].count_documents({"recruiter_id": current_user["id"]}), "published_jobs": db["recruiter_jobs"].count_documents({"recruiter_id": current_user["id"], "status": "published"}), "applications": db["applications"].count_documents(apps_query), "status_counts": statuses}, "recent_jobs": [serialize_doc(job) for job in jobs], "open_job_ids": job_ids}
+
+
+@router.post("/jobs", status_code=status.HTTP_201_CREATED)
+def create_job(payload: RecruiterJobCreateRequest, current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    profile = db["recruiter_profiles"].find_one({"user_id": current_user["id"]}) or {}
+    company = payload.company.strip() or profile.get("company_name", "")
+    try:
+        analyzed = analyze_job_description(payload.job_description, payload.job_title, company, payload.location, payload.experience_required)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    now = datetime.now(timezone.utc)
+    doc = {"recruiter_id": current_user["id"], "created_by": current_user["id"], **analyzed, "employment_type": payload.employment_type, "is_remote": payload.is_remote, "salary_range": payload.salary_range.strip(), "status": payload.status, "created_at": now, "updated_at": now}
+    result = db["recruiter_jobs"].insert_one(doc)
+    doc["_id"] = result.inserted_id
+    return {"message": "Job posting created.", "job": serialize_doc(doc)}
+
+
+@router.get("/jobs")
+def list_recruiter_jobs(status_filter: str = Query(default="", alias="status"), current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    query: dict[str, Any] = {"recruiter_id": current_user["id"]}
+    if status_filter in {"draft", "published", "closed"}:
+        query["status"] = status_filter
+    docs = list(db["recruiter_jobs"].find(query).sort("created_at", DESCENDING))
+    items = []
+    for doc in docs:
+        item = serialize_doc(doc) or {}
+        item["application_count"] = db["applications"].count_documents({"recruiter_job_id": item["id"]})
+        items.append(item)
+    return {"items": items}
+
+
+@router.put("/jobs/{job_id}")
+def update_job(job_id: str, payload: RecruiterJobUpdateRequest, current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    existing = _owned_job(job_id, current_user["id"], db)
+    updates = {k: (v.strip() if isinstance(v, str) else v) for k, v in payload.model_dump(exclude_none=True).items()}
+    if "job_description" in updates or "job_title" in updates or "company" in updates or "location" in updates or "experience_required" in updates:
+        merged = {**existing, **updates}
+        try:
+            analyzed = analyze_job_description(merged["job_description"], merged["job_title"], merged["company"], merged.get("location", ""), merged.get("experience_required", ""))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        updates.update(analyzed)
+    updates["updated_at"] = datetime.now(timezone.utc)
+    db["recruiter_jobs"].update_one({"_id": existing["_id"], "recruiter_id": current_user["id"]}, {"$set": updates})
+    return {"message": "Job posting updated.", "job": serialize_doc(db["recruiter_jobs"].find_one({"_id": existing["_id"]}))}
+
+
+@router.delete("/jobs/{job_id}")
+def close_job(job_id: str, current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, str]:
+    require_role(current_user, "recruiter")
+    existing = _owned_job(job_id, current_user["id"], db)
+    db["recruiter_jobs"].update_one({"_id": existing["_id"], "recruiter_id": current_user["id"]}, {"$set": {"status": "closed", "updated_at": datetime.now(timezone.utc)}})
+    return {"message": "Job posting closed. Existing applications remain available."}
+
+
+@router.get("/jobs/{job_id}/candidates")
+def rank_job_candidates(job_id: str, status_filter: str = Query(default="", alias="status"), current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    job = _owned_job(job_id, current_user["id"], db)
+    query: dict[str, Any] = {"recruiter_job_id": job_id, "recruiter_id": current_user["id"]}
+    if status_filter:
+        query["status"] = status_filter
+    applications = list(db["applications"].find(query).sort("created_at", DESCENDING))
+    settings = get_settings()
+    ranked = []
+    for application in applications:
+        try:
+            resume = db["resumes"].find_one({"_id": parse_object_id(application["resume_id"]), "user_id": application["user_id"]})
+        except (KeyError, ValueError):
+            resume = None
+        if not resume:
+            continue
+        match = compute_detailed_match(resume, job, weights=settings.default_weights.as_percentages(), enable_sentence_transformers=settings.enable_sentence_transformers, sentence_transformer_model=settings.sentence_transformer_model)
+        user = db["users"].find_one({"_id": parse_object_id(application["user_id"])}, {"full_name": 1, "email": 1})
+        ranked.append({"application_id": str(application["_id"]), "candidate_id": application["user_id"], "candidate_name": (user or {}).get("full_name") or resume.get("candidate_name") or "Candidate", "candidate_email": (user or {}).get("email", ""), "resume_id": application["resume_id"], "resume_filename": resume.get("filename", "Resume"), "applied_at": application.get("created_at"), "status": application.get("status", "Applied"), "match_score": match["overall_match_score"], "matched_skills": match["matched_skills"], "missing_skills": match["missing_skills"], "experience_analysis": match["experience_analysis"], "education_analysis": match["education_analysis"], "explanation": "Ranked using job skill coverage, resume text similarity, experience, and education. Review the source resume and never use this score as an automatic rejection rule."})
+    ranked.sort(key=lambda item: item["match_score"], reverse=True)
+    for index, item in enumerate(ranked, 1):
+        item["rank"] = index
+    return {"job": {"id": str(job["_id"]), "job_title": job["job_title"], "company": job["company"]}, "candidates": ranked, "total": len(ranked), "decision_support_notice": "Ranking is explainable decision support only; it must not replace human review."}
+
+
+@router.patch("/applications/{application_id}/status")
+def update_candidate_status(application_id: str, status_value: str = Query(..., alias="status", pattern="^(Applied|Assessment|Interview|Rejected|Offer)$"), current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> dict[str, Any]:
+    require_role(current_user, "recruiter")
+    try:
+        oid = parse_object_id(application_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid application_id.") from exc
+    application = db["applications"].find_one({"_id": oid, "recruiter_id": current_user["id"]})
+    if not application:
+        raise HTTPException(status_code=404, detail="Candidate application not found.")
+    now = datetime.now(timezone.utc)
+    db["applications"].update_one({"_id": oid, "recruiter_id": current_user["id"]}, {"$set": {"status": status_value, "updated_at": now}, "$push": {"history": {"status": status_value, "previous_status": application.get("status"), "timestamp": now.isoformat(), "note": "Status updated by recruiter."}}})
+    return {"message": "Application status updated."}
+
+
+@router.get("/jobs/{job_id}/candidates.csv")
+def export_candidates_csv(job_id: str, current_user: dict[str, Any] = Depends(get_current_user), db: Database = Depends(get_db)) -> Response:
+    require_role(current_user, "recruiter")
+    _owned_job(job_id, current_user["id"], db)
+    rows = list(db["applications"].find({"recruiter_job_id": job_id, "recruiter_id": current_user["id"]}))
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["candidate_name", "candidate_email", "status", "match_score", "resume_id", "applied_at"])
+    for row in rows:
+        user = db["users"].find_one({"_id": parse_object_id(row["user_id"])}, {"full_name": 1, "email": 1})
+        writer.writerow([(user or {}).get("full_name", "Candidate"), (user or {}).get("email", ""), row.get("status", "Applied"), row.get("match_score", ""), row.get("resume_id", ""), row.get("created_at", "")])
+    return Response(output.getvalue(), media_type="text/csv", headers={"Content-Disposition": f'attachment; filename="hirematch-candidates-{job_id}.csv"'})

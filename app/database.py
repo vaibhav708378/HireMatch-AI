@@ -129,6 +129,31 @@ class DatabaseManager:
                 name="idx_apps_user_created",
             )
 
+            # recruiter marketplace and candidate saved jobs
+            db["recruiter_jobs"].create_index(
+                [("recruiter_id", ASCENDING), ("created_at", DESCENDING)],
+                name="idx_recruiter_jobs_owner_created",
+            )
+            db["recruiter_jobs"].create_index(
+                [("status", ASCENDING), ("created_at", DESCENDING)],
+                name="idx_recruiter_jobs_status_created",
+            )
+            db["applications"].create_index(
+                [("recruiter_job_id", ASCENDING), ("user_id", ASCENDING)],
+                unique=True,
+                partialFilterExpression={"recruiter_job_id": {"$type": "string"}},
+                name="uniq_candidate_application_per_posted_job",
+            )
+            db["saved_jobs"].create_index(
+                [("user_id", ASCENDING), ("job_id", ASCENDING)],
+                unique=True,
+                name="uniq_saved_job_per_candidate",
+            )
+            db["interview_sessions"].create_index(
+                [("user_id", ASCENDING), ("created_at", DESCENDING)],
+                name="idx_interview_sessions_user_created",
+            )
+
             # password_resets
             db["password_resets"].create_index(
                 [("token_hash", ASCENDING)], unique=True, name="uniq_reset_token_hash"

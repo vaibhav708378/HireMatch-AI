@@ -14,7 +14,6 @@ _nlp_instance: Any = None
 _nlp_load_attempted = False
 _nlp_lock = Lock()
 
-# Fallback stop words used only if spaCy model is unavailable.
 FALLBACK_STOP_WORDS = {
     "a", "an", "the", "and", "or", "but", "in", "on", "at", "to", "for", "of",
     "with", "by", "from", "is", "are", "was", "were", "be", "been", "being",
@@ -90,11 +89,9 @@ def preprocess_text(text: str) -> str:
     if not text or not text.strip():
         return ""
 
-    # Remove URLs and email addresses
     cleaned = re.sub(r"https?://\S+|www\.\S+", " ", text)
     cleaned = re.sub(r"\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b", " ", cleaned)
 
-    # Preserve +, #, and internal dots (e.g., node.js, c++, c#, .net)
     cleaned = re.sub(r"[^a-zA-Z0-9+#.\s-]", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
 
@@ -102,7 +99,6 @@ def preprocess_text(text: str) -> str:
     tokens: list[str] = []
 
     if nlp is not None:
-        # Cap length to keep CPU predictable on very large documents
         doc = nlp(cleaned[:100_000])
         for token in doc:
             raw = token.text.strip(".,;:")
@@ -166,7 +162,6 @@ def extract_keywords(text: str, top_n: int = 20) -> list[str]:
             if len(token) >= 3 and not token.isdigit():
                 counts[token] += 1
 
-    # Remove duplicates that are already contained in higher-value phrases? Keep crisp top terms.
     keywords: list[str] = []
     seen: set[str] = set()
     for term, _freq in counts.most_common(top_n * 3):

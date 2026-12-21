@@ -15,6 +15,7 @@ ApplicationStatus = Literal[
     "Rejected",
     "Offer",
 ]
+AccountRole = Literal["candidate", "recruiter"]
 
 
 # ---------------------------------------------------------------------------
@@ -25,6 +26,7 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=100)
     email: EmailStr
     password: str = Field(..., min_length=8, max_length=72)
+    role: AccountRole = "candidate"
 
     @field_validator("full_name")
     @classmethod
@@ -164,3 +166,62 @@ class ProfileUpdateRequest(BaseModel):
     scoring_weights: MatchWeightsInput | None = None
     email_notifications: bool | None = None
     compact_tables: bool | None = None
+
+
+class RecruiterProfileUpdateRequest(BaseModel):
+    company_name: str | None = Field(default=None, min_length=2, max_length=160)
+    company_website: str | None = Field(default=None, max_length=300)
+    industry: str | None = Field(default=None, max_length=120)
+    company_size: str | None = Field(default=None, max_length=80)
+    location: str | None = Field(default=None, max_length=140)
+    bio: str | None = Field(default=None, max_length=1500)
+
+
+class RecruiterJobCreateRequest(BaseModel):
+    job_title: str = Field(..., min_length=2, max_length=140)
+    company: str = Field(..., min_length=2, max_length=160)
+    location: str = Field(default="", max_length=140)
+    employment_type: Literal["Full-time", "Part-time", "Contract", "Internship"] = "Full-time"
+    is_remote: bool = False
+    salary_range: str = Field(default="", max_length=100)
+    experience_required: str = Field(default="", max_length=100)
+    job_description: str = Field(..., min_length=20, max_length=30000)
+    status: Literal["draft", "published"] = "published"
+
+
+class RecruiterJobUpdateRequest(BaseModel):
+    job_title: str | None = Field(default=None, min_length=2, max_length=140)
+    company: str | None = Field(default=None, min_length=2, max_length=160)
+    location: str | None = Field(default=None, max_length=140)
+    employment_type: Literal["Full-time", "Part-time", "Contract", "Internship"] | None = None
+    is_remote: bool | None = None
+    salary_range: str | None = Field(default=None, max_length=100)
+    experience_required: str | None = Field(default=None, max_length=100)
+    job_description: str | None = Field(default=None, min_length=20, max_length=30000)
+    status: Literal["draft", "published", "closed"] | None = None
+
+
+class PublishedJobApplicationRequest(BaseModel):
+    resume_id: str = Field(..., min_length=1)
+    cover_note: str = Field(default="", max_length=3000)
+
+
+class CoverLetterRequest(BaseModel):
+    resume_id: str = Field(..., min_length=1)
+    job_id: str | None = None
+    job_title: str | None = Field(default=None, max_length=140)
+    company: str | None = Field(default=None, max_length=160)
+    job_description: str | None = Field(default=None, min_length=20, max_length=30000)
+
+
+class InterviewGenerateRequest(BaseModel):
+    role: str = Field(..., min_length=2, max_length=140)
+    difficulty: Literal["beginner", "intermediate", "advanced"] = "intermediate"
+    interview_type: Literal["technical", "hr", "project", "coding", "mixed"] = "mixed"
+    resume_id: str | None = None
+    job_description: str | None = Field(default=None, max_length=30000)
+
+
+class InterviewAnswerRequest(BaseModel):
+    question_id: str = Field(..., min_length=1, max_length=80)
+    answer: str = Field(..., min_length=10, max_length=8000)

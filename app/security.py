@@ -26,7 +26,6 @@ ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 
 def hash_password(password: str) -> str:
     """Hash a plaintext password using bcrypt with a random salt."""
-    # bcrypt truncates inputs beyond 72 bytes; pre-hash only if longer? Standard reject >72 in schema.
     pw_bytes = password.encode("utf-8")
     salt = bcrypt.gensalt(rounds=12)
     return bcrypt.hashpw(pw_bytes, salt).decode("utf-8")
@@ -199,3 +198,14 @@ def get_current_user(
     serialized["_token_jti"] = jti
     serialized["_token_exp"] = payload.get("exp")
     return serialized
+
+
+def require_role(user: dict[str, Any], expected_role: str) -> dict[str, Any]:
+    """Enforce the account role on role-specific endpoints."""
+    actual_role = user.get("role", "candidate")
+    if actual_role != expected_role:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"This endpoint requires a {expected_role} account.",
+        )
+    return user

@@ -10,6 +10,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi import HTTPException
 from pymongo.errors import PyMongoError, ServerSelectionTimeoutError
 
 from app.config import get_settings
@@ -22,6 +23,9 @@ from app.routers import (
     jobs,
     matching,
     profile,
+    recruiter,
+    marketplace,
+    career,
     resumes,
     skills,
 )
@@ -152,6 +156,9 @@ def create_app() -> FastAPI:
     application.include_router(applications.router)
     application.include_router(dashboard.router)
     application.include_router(profile.router)
+    application.include_router(recruiter.router)
+    application.include_router(marketplace.router)
+    application.include_router(career.router)
 
     return application
 
