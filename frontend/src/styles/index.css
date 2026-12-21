@@ -1329,6 +1329,18 @@ a { color: #987654; }
 .btn-primary:hover:not(:disabled) { background:#987654; box-shadow:0 8px 24px rgba(152,118,84,.22); }
 .btn-secondary,.btn-ghost { background:#050505;color:#fff;border-color:rgba(152,118,84,.35); }
 .auth-main { background:#000; }
+.role-choice-grid { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.role-choice { display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid rgba(152,118,84,.28);border-radius:10px;background:#050505;cursor:pointer; }
+.role-choice.selected { border-color:#987654;background:rgba(152,118,84,.11); }
+.role-choice input { accent-color:#987654;margin-top:4px; }
+.role-choice span { display:grid;gap:3px; }
+.role-choice small { color:rgba(255,255,255,.55);font-size:.74rem;line-height:1.4; }
+.input-with-icon { position:relative; }
+.input-with-icon > svg { position:absolute;left:11px;top:12px;color:#987654;z-index:1; }
+.input-with-icon .input { padding-left:36px; }
+.score-pill { min-width:82px;display:grid;justify-items:center;padding:8px 10px;border:1px solid rgba(152,118,84,.38);border-radius:12px;color:#fff; }
+.score-pill strong { color:#987654;font-size:1.2rem; }
+.score-pill small { color:rgba(255,255,255,.55);font-size:.65rem; }
 
 @media (max-width:1024px) {
   .landing-hero { grid-template-columns:1fr; padding-top:65px; }

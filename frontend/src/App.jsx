@@ -24,6 +24,7 @@ import MarketplacePage from './pages/MarketplacePage';
 import CoverLetterPage from './pages/CoverLetterPage';
 import InterviewPage from './pages/InterviewPage';
 import RecruiterPage from './pages/RecruiterPage';
+import RecruiterProfilePage from './pages/RecruiterProfilePage';
 import { useAuth } from './context/AuthContext';
 
 function ProtectedPage({ children }) {
@@ -70,12 +71,17 @@ export function AppRoutes() {
       <Route path="/interview-prep" element={<RolePage role="candidate"><InterviewPage /></RolePage>} />
       <Route path="/recruiter" element={<RolePage role="recruiter"><RecruiterPage /></RolePage>} />
       <Route path="/recruiter/jobs" element={<RolePage role="recruiter"><RecruiterPage /></RolePage>} />
-      <Route path="/profile" element={<ProtectedPage><ProfilePage /></ProtectedPage>} />
+      <Route path="/profile" element={<ProfileRoute />} />
       <Route path="/settings" element={<RolePage role="candidate"><SettingsPage /></RolePage>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
+}
+
+function ProfileRoute() {
+  const { user } = useAuth();
+  return user?.role === 'recruiter' ? <RolePage role="recruiter"><RecruiterProfilePage /></RolePage> : <RolePage role="candidate"><ProfilePage /></RolePage>;
 }
 
 export default function App() {
