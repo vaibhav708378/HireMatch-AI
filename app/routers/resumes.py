@@ -140,6 +140,7 @@ def _build_resume_doc(
         "technical_skills": parsed.get("technical_skills", []),
         "skill_details": parsed.get("skill_details", []),
         "categorized_skills": parsed.get("categorized_display_skills", {}),
+        "recruitment_skill_categories": parsed.get("recruitment_skill_categories", {}),
         "programming_languages": parsed.get("programming_languages", []),
         "frameworks_and_libraries": parsed.get("frameworks_and_libraries", []),
         "web_development": parsed.get("web_development", []),

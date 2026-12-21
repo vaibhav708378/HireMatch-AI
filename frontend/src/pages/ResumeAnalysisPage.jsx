@@ -240,8 +240,8 @@ export default function ResumeAnalysisPage() {
 
         <div className="card">
           <h3 className="mb-3">All Extracted Skills ({resume.technical_skills?.length || 0})</h3>
-          {Object.keys(resume.categorized_skills || {}).length > 0 ? (
-            Object.entries(resume.categorized_skills).map(([cat, list]) => (
+          {Object.keys(resume.recruitment_skill_categories || {}).length > 0 ? (
+            Object.entries(resume.recruitment_skill_categories).map(([cat, list]) => (
               <div key={cat} className="mb-3">
                 <div className="text-xs text-muted mb-1">{cat}</div>
                 <div className="chip-list">

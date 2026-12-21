@@ -55,7 +55,44 @@ SKILL_DATABASE: dict[str, list[str]] = {
         "system design", "data structures", "algorithms", "oop",
         "agile", "scrum", "streamlit",
     ],
+    "Soft Skills": [
+        "communication", "written communication", "verbal communication", "leadership",
+        "teamwork", "collaboration", "problem solving", "critical thinking",
+        "adaptability", "time management", "organization", "creativity",
+        "stakeholder management", "mentoring", "conflict resolution", "presentation skills",
+        "decision making", "attention to detail", "negotiation", "empathy",
+    ],
 }
+
+RECRUITMENT_SKILL_CATEGORIES = (
+    "Programming Languages", "Web Development", "Data Science", "Artificial Intelligence",
+    "Machine Learning", "Databases", "Cloud Computing", "DevOps", "Soft Skills",
+)
+MACHINE_LEARNING_SKILLS = {"machine learning", "deep learning", "scikit-learn", "tensorflow", "pytorch", "keras", "xgboost", "lightgbm"}
+CLOUD_SKILLS = {"aws", "azure", "google cloud", "heroku", "vercel", "netlify", "firebase", "dynamodb"}
+DEVOPS_SKILLS = {"docker", "kubernetes", "ci/cd", "jenkins", "terraform", "ansible", "nginx", "github actions", "linux", "helm", "prometheus", "grafana"}
+
+
+def classify_recruitment_skills(skills: list[str]) -> dict[str, list[str]]:
+    """Map extracted skill keys to the platform's stable nine-category view."""
+    result = {category: [] for category in RECRUITMENT_SKILL_CATEGORIES}
+    for raw_skill in skills:
+        skill = normalize_skill(raw_skill)
+        legacy_category = SKILL_TO_CATEGORY.get(skill, "")
+        if skill in MACHINE_LEARNING_SKILLS:
+            target = "Machine Learning"
+        elif skill in CLOUD_SKILLS:
+            target = "Cloud Computing"
+        elif skill in DEVOPS_SKILLS:
+            target = "DevOps"
+        elif legacy_category in {"Programming Languages", "Web Development", "Data Science", "Databases", "Soft Skills"}:
+            target = legacy_category
+        elif legacy_category == "AI and NLP":
+            target = "Artificial Intelligence"
+        else:
+            continue
+        result[target].append(get_display_name(skill))
+    return {category: values for category, values in result.items() if values}
 
 # Clean display casing for canonical skills
 DISPLAY_NAMES: dict[str, str] = {
@@ -582,6 +619,7 @@ def extract_skills_detailed(text: str) -> dict[str, Any]:
         "display_skills": ordered_display,
         "categorized_skills": categorized_skills,
         "categorized_display": categorized_display,
+        "recruitment_categories": classify_recruitment_skills(ordered_keys),
         "frameworks_and_libraries": frameworks,
         "details": details,
     }

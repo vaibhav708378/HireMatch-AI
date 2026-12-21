@@ -478,6 +478,7 @@ def parse_resume_text(text: str, filename: str | None = None) -> dict[str, Any]:
         "technical_skills": skill_info["display_skills"],
         "skill_details": skill_info["details"],
         "categorized_display_skills": cat_disp,
+        "recruitment_skill_categories": skill_info.get("recruitment_categories", {}),
         "programming_languages": cat_disp.get("Programming Languages", []),
         "frameworks_and_libraries": skill_info["frameworks_and_libraries"],
         "web_development": cat_disp.get("Web Development", []),
