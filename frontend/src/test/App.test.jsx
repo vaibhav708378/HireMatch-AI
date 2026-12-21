@@ -73,6 +73,32 @@ describe('HireMatch-AI Frontend', () => {
     expect(await screen.findByText(/at least 8 characters/i)).toBeInTheDocument();
   });
 
+  it('registers a recruiter account and opens the recruiter workspace', async () => {
+    const user = userEvent.setup();
+    global.fetch = vi.fn(async (url, options = {}) => {
+      const path = String(url);
+      const data = path.includes('/auth/register')
+        ? { access_token: 'recruiter-token', user: { id: 'r1', full_name: 'Riya Recruiter', email: 'riya@example.com', role: 'recruiter' } }
+        : path.includes('/recruiter/dashboard')
+          ? { totals: { jobs: 0, published_jobs: 0, applications: 0, status_counts: {} }, recent_jobs: [] }
+          : path.includes('/recruiter/profile')
+            ? { profile: { company_name: '' } }
+            : { items: [] };
+      return { ok: true, status: path.includes('/auth/register') ? 201 : 200, headers: { get: () => 'application/json' }, json: async () => data };
+    });
+    renderAt('/register');
+    await user.type(await screen.findByLabelText(/full name/i), 'Riya Recruiter');
+    await user.type(await screen.findByLabelText(/email address/i), 'riya@example.com');
+    await user.click(screen.getByRole('radio', { name: /recruiter/i }));
+    await user.type(await screen.findByLabelText(/^password$/i), 'Recruiter123');
+    await user.type(await screen.findByLabelText(/confirm password/i), 'Recruiter123');
+    await user.click(screen.getByRole('button', { name: /create account/i }));
+
+    expect(await screen.findByRole('heading', { name: /recruiter workspace/i })).toBeInTheDocument();
+    const registrationCall = global.fetch.mock.calls.find(([url]) => String(url).includes('/auth/register'));
+    expect(JSON.parse(registrationCall[1].body).role).toBe('recruiter');
+  });
+
   it('renders dashboard with live database stats when authenticated', async () => {
     localStorage.setItem('hirematch_access_token', 'fake-jwt-token');
     localStorage.setItem(

@@ -12,6 +12,7 @@ from app.config import get_settings
 from app.database import get_db, parse_object_id, serialize_doc
 from app.schemas.models import ProfileUpdateRequest
 from app.security import get_current_user, require_candidate_user
+from src.job_matcher import get_sentence_transformer_status
 
 router = APIRouter(prefix="/profile", tags=["Profile & Settings"], dependencies=[Depends(require_candidate_user)])
 
@@ -50,13 +51,19 @@ def get_profile(
 ) -> dict[str, Any]:
     profile = _ensure_profile(current_user, db)
     settings = get_settings()
+    embedding_info = get_sentence_transformer_status(
+        settings.enable_sentence_transformers,
+        settings.sentence_transformer_model,
+    )
     return {
         "profile": serialize_doc(profile),
         "server_capabilities": {
             "email_reset_configured": settings.email_configured,
             "llm_configured": settings.llm_configured,
             "llm_provider": settings.llm_provider or None,
-            "sentence_transformers_enabled": settings.enable_sentence_transformers,
+            "sentence_transformers_enabled": embedding_info["configured"] and embedding_info["package_installed"],
+            "sentence_transformers_status": embedding_info["status"],
+            "sentence_transformer_model_loaded": embedding_info["model_loaded"],
             "max_upload_size_mb": settings.max_upload_size_mb,
         },
     }

@@ -49,7 +49,7 @@ def update_recruiter_profile(payload: RecruiterProfileUpdateRequest, current_use
         raise HTTPException(status_code=422, detail="Company website must start with http:// or https://.")
     now = datetime.now(timezone.utc)
     updates["updated_at"] = now
-    db["recruiter_profiles"].update_one({"user_id": current_user["id"]}, {"$set": updates, "$setOnInsert": {"user_id": current_user["id"], "created_at": now}}, upsert=True)
+    db["recruiter_profiles"].update_one({"user_id": current_user["id"]}, {"$set": updates, "$setOnInsert": {"user_id": current_user["id"], "company_name": "", "created_at": now}}, upsert=True)
     profile = db["recruiter_profiles"].find_one({"user_id": current_user["id"]})
     return {"message": "Company profile saved.", "profile": serialize_doc(profile)}
 

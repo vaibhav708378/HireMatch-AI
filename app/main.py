@@ -31,6 +31,7 @@ from app.routers import (
     skills,
 )
 from src.text_preprocessing import get_nlp_status
+from src.job_matcher import get_sentence_transformer_status
 
 logging.basicConfig(
     level=logging.INFO,
@@ -165,13 +166,17 @@ def create_app() -> FastAPI:
     def health() -> dict[str, Any]:
         db_ok = db_manager.ping()
         nlp_info = get_nlp_status()
+        embedding_info = get_sentence_transformer_status(
+            settings.enable_sentence_transformers,
+            settings.sentence_transformer_model,
+        )
         return {
             "status": "healthy" if db_ok else "degraded",
             "database_connected": db_ok,
             "database_name": settings.database_name,
             "nlp": nlp_info,
             "features": {
-                "sentence_transformers_enabled": settings.enable_sentence_transformers,
+                "sentence_transformers": embedding_info,
                 "llm_configured": settings.llm_configured,
                 "email_reset_configured": settings.email_configured,
             },

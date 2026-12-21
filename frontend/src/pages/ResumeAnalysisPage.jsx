@@ -41,6 +41,20 @@ export default function ResumeAnalysisPage() {
   const [showDelete, setShowDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [atsAnalysis, setAtsAnalysis] = useState(null);
+  const [atsJobDescription, setAtsJobDescription] = useState('');
+  const [atsLoading, setAtsLoading] = useState(false);
+
+  const analyzeAts = async (jobDescription = '') => {
+    setAtsLoading(true);
+    try {
+      const result = await api.post('/resumes/ats-score', { resume_id: id, job_description: jobDescription });
+      setAtsAnalysis(result.analysis);
+    } catch (err) {
+      toast.error(err.message || 'Could not calculate ATS compatibility.');
+    } finally {
+      setAtsLoading(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -162,7 +176,7 @@ export default function ResumeAnalysisPage() {
           <div><h3>ATS compatibility estimate</h3><p className="text-sm mt-1">A transparent document quality heuristic; it is not a score from a specific ATS vendor.</p></div>
           {atsAnalysis ? <div className="score-pill"><strong>{atsAnalysis.ats_score}</strong><small>out of 100</small></div> : <span className="text-sm text-muted">Analyzing…</span>}
         </div>
-        {atsAnalysis && <><div className="grid-3 mt-3">{Object.entries(atsAnalysis.score_breakdown).filter(([, value]) => value !== null).map(([key, value]) => <div key={key}><div className="text-xs text-muted">{key.replaceAll('_', ' ')}</div><strong>{value}%</strong></div>)}</div><ul className="mt-3">{atsAnalysis.recommendations.map((item) => <li className="text-sm mb-1" key={item}>{item}</li>)}</ul></>}
+        {atsAnalysis && <><div className="grid-3 mt-3">{Object.entries(atsAnalysis.score_breakdown).filter(([, value]) => value !== null).map(([key, value]) => <div key={key}><div className="text-xs text-muted">{key.replaceAll('_', ' ')}</div><strong>{value}%</strong></div>)}</div>{atsAnalysis.matched_job_keywords?.length > 0 && <p className="text-sm mt-3">Detected job skills: {atsAnalysis.matched_job_keywords.join(', ')}</p>}{atsAnalysis.missing_job_keywords?.length > 0 && <p className="text-sm mt-2">Potential keyword gaps: {atsAnalysis.missing_job_keywords.join(', ')}</p>}<ul className="mt-3">{atsAnalysis.recommendations.map((item) => <li className="text-sm mb-1" key={item}>{item}</li>)}</ul><div className="form-group mt-3"><label className="form-label" htmlFor="ats-job-description">Check against a specific job description</label><textarea id="ats-job-description" className="input" rows={3} value={atsJobDescription} onChange={(e) => setAtsJobDescription(e.target.value)} placeholder="Paste job requirements to include required skill coverage." /><button type="button" className="btn btn-secondary btn-sm mt-2" disabled={atsLoading || atsJobDescription.trim().length < 20} onClick={() => analyzeAts(atsJobDescription)}>{atsLoading ? 'Rechecking…' : 'Recheck ATS estimate'}</button></div></>}
       </section>
 
       {/* Contact & Overview */}

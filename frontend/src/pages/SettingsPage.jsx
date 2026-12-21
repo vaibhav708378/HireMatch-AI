@@ -141,9 +141,15 @@ export default function SettingsPage() {
             {
               label: 'Sentence Transformers Embeddings',
               ok: capabilities.sentence_transformers_enabled,
-              desc: capabilities.sentence_transformers_enabled
-                ? 'Enabled — loads configured model lazily if installed.'
-                : 'Disabled — using local hybrid TF-IDF + keyword + skill-ontology semantic engine.',
+              desc: capabilities.sentence_transformers_status === 'ready'
+                ? 'Loaded and ready for dense cosine similarity.'
+                : capabilities.sentence_transformers_status === 'configured_not_loaded'
+                  ? 'Configured and installed; model loads lazily on the first match.'
+                  : capabilities.sentence_transformers_status === 'model_load_failed'
+                    ? 'Model loading failed; matches use the local TF-IDF and skill-ontology fallback.'
+                    : capabilities.sentence_transformers_status === 'dependency_missing'
+                      ? 'Configured, but the sentence-transformers package is missing; matches use the local fallback.'
+                      : 'Disabled; matches use the local TF-IDF and skill-ontology engine.',
             },
             {
               label: 'SMTP Forgot-Password Email',

@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import re
+import importlib.util
 from threading import Lock
 from typing import Any
 
@@ -70,6 +71,30 @@ def _try_load_sentence_transformer(model_name: str) -> Any:
             )
             _st_model = None
     return _st_model
+
+
+def get_sentence_transformer_status(configured: bool, model_name: str) -> dict[str, Any]:
+    """Report whether dense embeddings are configured, installed, and loaded."""
+    package_installed = importlib.util.find_spec("sentence_transformers") is not None
+    model_loaded = bool(_st_model is not None and _st_model_name == model_name)
+    load_failed = bool(_st_load_attempted and _st_model_name == model_name and _st_model is None)
+    if not configured:
+        status = "disabled"
+    elif not package_installed:
+        status = "dependency_missing"
+    elif model_loaded:
+        status = "ready"
+    elif load_failed:
+        status = "model_load_failed"
+    else:
+        status = "configured_not_loaded"
+    return {
+        "configured": configured,
+        "package_installed": package_installed,
+        "model_loaded": model_loaded,
+        "status": status,
+        "model": model_name,
+    }
 
 
 def calculate_match_score(resume_text: str, job_description: str) -> float:

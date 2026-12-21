@@ -190,6 +190,7 @@ class DatabaseManager:
                         "password_hash": {"bsonType": "string"},
                         "full_name": {"bsonType": "string"},
                         "is_active": {"bsonType": "bool"},
+                        "role": {"enum": ["candidate", "recruiter"]},
                     },
                 }
             },
@@ -211,19 +212,116 @@ class DatabaseManager:
                     },
                 }
             },
+            "resumes": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "filename", "resume_text", "created_at"],
+                    "properties": {"user_id": {"bsonType": "string"}, "filename": {"bsonType": "string"}, "resume_text": {"bsonType": "string"}},
+                }
+            },
+            "jobs": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "job_title", "job_description", "created_at"],
+                    "properties": {"user_id": {"bsonType": "string"}, "job_title": {"bsonType": "string"}, "job_description": {"bsonType": "string"}},
+                }
+            },
+            "analyses": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "resume_id", "job_id", "overall_match_score", "created_at"],
+                    "properties": {"user_id": {"bsonType": "string"}, "resume_id": {"bsonType": "string"}, "job_id": {"bsonType": "string"}, "overall_match_score": {"bsonType": ["double", "int", "long"]}},
+                }
+            },
+            "password_resets": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "token_hash", "expires_at"],
+                    "properties": {"user_id": {"bsonType": "string"}, "token_hash": {"bsonType": "string"}},
+                }
+            },
+            "revoked_tokens": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["jti", "user_id", "expires_at"],
+                    "properties": {"jti": {"bsonType": "string"}, "user_id": {"bsonType": "string"}},
+                }
+            },
+            "user_profiles": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "full_name", "email"],
+                    "properties": {"user_id": {"bsonType": "string"}, "email": {"bsonType": "string"}},
+                }
+            },
+            "candidate_profiles": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id"],
+                    "properties": {"user_id": {"bsonType": "string"}, "preferred_locations": {"bsonType": "array"}},
+                }
+            },
+            "recruiter_profiles": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "company_name"],
+                    "properties": {"user_id": {"bsonType": "string"}, "company_name": {"bsonType": "string"}},
+                }
+            },
+            "recruiter_jobs": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["recruiter_id", "job_title", "company", "job_description", "status", "created_at"],
+                    "properties": {
+                        "recruiter_id": {"bsonType": "string"},
+                        "job_title": {"bsonType": "string"},
+                        "company": {"bsonType": "string"},
+                        "job_description": {"bsonType": "string"},
+                        "status": {"enum": ["draft", "published", "closed"]},
+                    },
+                }
+            },
+            "saved_jobs": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "job_id", "created_at"],
+                    "properties": {"user_id": {"bsonType": "string"}, "job_id": {"bsonType": "string"}},
+                }
+            },
+            "recruiter_screenings": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["recruiter_id", "job_id", "filename", "overall_match_score", "created_at"],
+                    "properties": {"recruiter_id": {"bsonType": "string"}, "job_id": {"bsonType": "string"}, "filename": {"bsonType": "string"}, "overall_match_score": {"bsonType": ["double", "int", "long"]}},
+                }
+            },
+            "interview_sessions": {
+                "$jsonSchema": {
+                    "bsonType": "object",
+                    "required": ["user_id", "role", "questions", "created_at"],
+                    "properties": {"user_id": {"bsonType": "string"}, "role": {"bsonType": "string"}, "questions": {"bsonType": "array"}},
+                }
+            },
         }
         existing = set(db.list_collection_names())
         for name, validator in validators.items():
-            if name not in existing:
-                try:
+            try:
+                if name in existing:
+                    db.command({
+                        "collMod": name,
+                        "validator": validator,
+                        "validationLevel": "moderate",
+                    })
+                else:
                     db.create_collection(
                         name,
                         validator=validator,
                         validationLevel="moderate",
                     )
-                except PyMongoError:
-                    # Collection may already exist in concurrent startup.
-                    pass
+            except PyMongoError as exc:
+                # Collection may appear concurrently, or managed MongoDB may not
+                # grant collMod. Application-level Pydantic validation remains active.
+                logger.warning("Could not apply validator for %s: %s", name, type(exc).__name__)
 
     def close(self) -> None:
         if self._client is not None:
