@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -66,12 +67,48 @@ def generate_interview_questions(
     interview_type: str,
     resume: dict[str, Any] | None = None,
     job_description: str = "",
+    llm_provider: str = "",
+    llm_api_key: str = "",
+    llm_model: str = "",
 ) -> list[dict[str, Any]]:
     """Build role-specific questions from extracted job skills and resume projects."""
     target_text = f"{role}\n{job_description}"
     skills = extract_skills_detailed(target_text).get("skills", [])[:8]
     projects = (resume or {}).get("projects") or []
     project_name = (projects[0].get("name") or projects[0].get("raw", "your project")) if projects else "a project from your resume"
+    if llm_provider and llm_api_key:
+        prompt = (
+            "Return a JSON array of 5 interview question objects. Each object must have category, question, "
+            "and answer_guidance. Tailor questions to the role and requested type. Do not invent candidate "
+            "experience. If resume facts are supplied, ask about those facts but do not add details. "
+            "Do not include markdown fences.\n"
+            f"Role: {role}\nDifficulty: {difficulty}\nQuestion type: {interview_type}\n"
+            f"Extracted role skills: {skills}\nResume facts: "
+            f"projects={projects[:3]}, experience={(resume or {}).get('work_experience', [])[:3]}\n"
+            f"Job description: {job_description[:7000]}"
+        )
+        generated = _call_external_llm(
+            prompt,
+            llm_provider,
+            llm_api_key,
+            llm_model,
+            system_prompt="Generate practical interview questions and concise coaching guidance. Keep all candidate-specific claims grounded in supplied resume facts.",
+            max_tokens=1300,
+        )
+        if generated:
+            try:
+                payload = json.loads(generated.strip().removeprefix("```json").removesuffix("```").strip())
+                if isinstance(payload, dict):
+                    payload = payload.get("questions", [])
+                llm_questions = [
+                    {"id": f"q{index + 1}", "category": str(item.get("category", "technical")), "question": str(item["question"]).strip(), "answer_guidance": str(item["answer_guidance"]).strip()}
+                    for index, item in enumerate(payload[:12])
+                    if isinstance(item, dict) and item.get("question") and item.get("answer_guidance")
+                ]
+                if llm_questions:
+                    return llm_questions
+            except (json.JSONDecodeError, TypeError, KeyError):
+                pass
     level_verb = {"beginner": "describe", "intermediate": "explain", "advanced": "evaluate"}.get(difficulty, "explain")
     categories = {
         "technical": ["technical"], "hr": ["hr"], "project": ["project"],
@@ -94,6 +131,10 @@ def generate_interview_questions(
         {"id": f"q{index + 1}", "category": item["category"], "question": item["question"], "answer_guidance": item["answer_guidance"]}
         for index, item in enumerate(questions[:12])
     ]
+
+
+def get_interview_generation_mode(llm_provider: str, llm_api_key: str) -> str:
+    return f"llm:{llm_provider}" if llm_provider and llm_api_key else "role and skill driven question templates"
 
 
 def evaluate_interview_answer(answer: str, question: dict[str, Any]) -> dict[str, Any]:

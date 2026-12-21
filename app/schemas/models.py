@@ -18,9 +18,7 @@ ApplicationStatus = Literal[
 AccountRole = Literal["candidate", "recruiter"]
 
 
-# ---------------------------------------------------------------------------
 # Auth Schemas
-# ---------------------------------------------------------------------------
 
 class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=2, max_length=100)
@@ -71,9 +69,8 @@ class ResetPasswordRequest(BaseModel):
         return v
 
 
-# ---------------------------------------------------------------------------
 # Job Analysis Schemas
-# ---------------------------------------------------------------------------
+
 
 class JobAnalyzeRequest(BaseModel):
     job_title: str = Field(..., min_length=2, max_length=140)
@@ -83,9 +80,8 @@ class JobAnalyzeRequest(BaseModel):
     job_description: str = Field(..., min_length=20, max_length=30000)
 
 
-# ---------------------------------------------------------------------------
 # Matching Schemas
-# ---------------------------------------------------------------------------
+
 
 class MatchWeightsInput(BaseModel):
     skills: float = Field(default=40.0, ge=0.0, le=100.0)
@@ -106,9 +102,8 @@ class MatchAnalyzeRequest(BaseModel):
     weights: MatchWeightsInput | None = None
 
 
-# ---------------------------------------------------------------------------
 # Resume Improvement & Summary Schemas
-# ---------------------------------------------------------------------------
+
 
 class ResumeImproveRequest(BaseModel):
     resume_id: str = Field(..., min_length=1)
@@ -121,9 +116,8 @@ class SummaryGenerateRequest(BaseModel):
     summary_type: Literal["general", "job_specific", "short", "detailed"] = "general"
 
 
-# ---------------------------------------------------------------------------
 # Application Tracker Schemas
-# ---------------------------------------------------------------------------
+
 
 class ApplicationCreateRequest(BaseModel):
     job_id: str | None = None
@@ -150,9 +144,8 @@ class ApplicationUpdateRequest(BaseModel):
     job_url: str | None = Field(default=None, max_length=500)
 
 
-# ---------------------------------------------------------------------------
 # Profile & Settings Schemas
-# ---------------------------------------------------------------------------
+
 
 class ProfileUpdateRequest(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=100)
@@ -225,3 +218,8 @@ class InterviewGenerateRequest(BaseModel):
 class InterviewAnswerRequest(BaseModel):
     question_id: str = Field(..., min_length=1, max_length=80)
     answer: str = Field(..., min_length=10, max_length=8000)
+
+
+class ATSScoreRequest(BaseModel):
+    resume_id: str = Field(..., min_length=1)
+    job_description: str | None = Field(default=None, max_length=30000)

@@ -14,7 +14,7 @@ from app.config import get_settings
 from app.database import get_db, parse_object_id, serialize_doc
 from app.schemas.models import CoverLetterRequest, InterviewAnswerRequest, InterviewGenerateRequest
 from app.security import get_current_user, require_role
-from src.career_assistant import evaluate_interview_answer, generate_cover_letter, generate_interview_questions
+from src.career_assistant import evaluate_interview_answer, generate_cover_letter, generate_interview_questions, get_interview_generation_mode
 
 router = APIRouter(prefix="/career", tags=["Career AI"])
 
@@ -60,12 +60,13 @@ def create_interview(payload: InterviewGenerateRequest, current_user: dict[str, 
         resume = db["resumes"].find_one({"_id": resume_oid, "user_id": current_user["id"]})
         if not resume:
             raise HTTPException(status_code=404, detail="Resume not found.")
-    questions = generate_interview_questions(payload.role, payload.difficulty, payload.interview_type, resume, payload.job_description or "")
+    settings = get_settings()
+    questions = generate_interview_questions(payload.role, payload.difficulty, payload.interview_type, resume, payload.job_description or "", settings.llm_provider, settings.llm_api_key, settings.llm_model)
     now = datetime.now(timezone.utc)
     doc = {"user_id": current_user["id"], "role": payload.role, "difficulty": payload.difficulty, "interview_type": payload.interview_type, "resume_id": payload.resume_id, "questions": questions, "answers": [], "created_at": now, "updated_at": now}
     result = db["interview_sessions"].insert_one(doc)
     doc["_id"] = result.inserted_id
-    return {"session": serialize_doc(doc), "generation_mode": "role and skill driven question templates", "notice": "Suggested answers are coaching guidance. Validate them against your own experience."}
+    return {"session": serialize_doc(doc), "generation_mode": get_interview_generation_mode(settings.llm_provider, settings.llm_api_key), "notice": "Suggested answers are coaching guidance. Validate them against your own experience."}
 
 
 @router.post("/interviews/{session_id}/answer")

@@ -15,6 +15,7 @@ from pymongo.database import Database
 
 from app.config import get_settings
 from app.database import get_db, parse_object_id, serialize_doc
+from app.schemas.models import ATSScoreRequest
 from app.security import (
     ALLOWED_EXTENSIONS,
     get_current_user,
@@ -23,9 +24,30 @@ from app.security import (
     validate_safe_upload_path,
 )
 from src.resume_parser import ResumeExtractionError, parse_resume
+from src.ats_analyzer import analyze_ats_compatibility
 
 logger = logging.getLogger("hirematch.resumes")
 router = APIRouter(prefix="/resumes", tags=["Resumes"])
+
+
+@router.post("/ats-score")
+def score_resume_ats(
+    payload: ATSScoreRequest,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: Database = Depends(get_db),
+) -> dict[str, Any]:
+    try:
+        oid = parse_object_id(payload.resume_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid resume_id.") from exc
+    resume = db["resumes"].find_one({"_id": oid, "user_id": current_user["id"]})
+    if not resume:
+        raise HTTPException(status_code=404, detail="Resume not found.")
+    try:
+        analysis = analyze_ats_compatibility(resume, payload.job_description or "")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"resume_id": payload.resume_id, "analysis": analysis}
 
 
 def _safe_delete_file(stored_filename: str | None) -> None:

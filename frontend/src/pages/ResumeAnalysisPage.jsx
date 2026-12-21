@@ -40,6 +40,7 @@ export default function ResumeAnalysisPage() {
   const [replacing, setReplacing] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [atsAnalysis, setAtsAnalysis] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -48,7 +49,12 @@ export default function ResumeAnalysisPage() {
       setError('');
       try {
         const res = await api.get(`/resumes/${id}`);
-        if (active) setResume(res.resume);
+        if (active) {
+          setResume(res.resume);
+          api.post('/resumes/ats-score', { resume_id: id }).then((data) => {
+            if (active) setAtsAnalysis(data.analysis);
+          }).catch(() => {});
+        }
       } catch (err) {
         if (active) setError(err.message || 'Resume not found.');
       } finally {
@@ -150,6 +156,14 @@ export default function ResumeAnalysisPage() {
           <div>{resume.extraction_warnings.join(' ')}</div>
         </div>
       )}
+
+      <section className="card mb-4">
+        <div className="flex-between" style={{ alignItems: 'flex-start', gap: 16 }}>
+          <div><h3>ATS compatibility estimate</h3><p className="text-sm mt-1">A transparent document quality heuristic; it is not a score from a specific ATS vendor.</p></div>
+          {atsAnalysis ? <div className="score-pill"><strong>{atsAnalysis.ats_score}</strong><small>out of 100</small></div> : <span className="text-sm text-muted">Analyzing…</span>}
+        </div>
+        {atsAnalysis && <><div className="grid-3 mt-3">{Object.entries(atsAnalysis.score_breakdown).filter(([, value]) => value !== null).map(([key, value]) => <div key={key}><div className="text-xs text-muted">{key.replaceAll('_', ' ')}</div><strong>{value}%</strong></div>)}</div><ul className="mt-3">{atsAnalysis.recommendations.map((item) => <li className="text-sm mb-1" key={item}>{item}</li>)}</ul></>}
+      </section>
 
       {/* Contact & Overview */}
       <div className="card mb-4">

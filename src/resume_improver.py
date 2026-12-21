@@ -340,7 +340,14 @@ def analyze_resume_improvements(
     }
 
 
-def _call_external_llm(prompt: str, provider: str, api_key: str, model: str) -> str | None:
+def _call_external_llm(
+    prompt: str,
+    provider: str,
+    api_key: str,
+    model: str,
+    system_prompt: str | None = None,
+    max_tokens: int = 280,
+) -> str | None:
     """Optionally call Gemini or OpenAI REST API using server-side key only."""
     try:
         if provider == "gemini":
@@ -349,7 +356,10 @@ def _call_external_llm(prompt: str, provider: str, api_key: str, model: str) -> 
             resp = httpx.post(
                 url,
                 headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                json={"contents": [{"parts": [{"text": prompt}]}]},
+                json={
+                    "contents": [{"parts": [{"text": f"{system_prompt or ''}\n\n{prompt}"}]}],
+                    "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.3},
+                },
                 timeout=15.0,
             )
             resp.raise_for_status()
@@ -371,14 +381,16 @@ def _call_external_llm(prompt: str, provider: str, api_key: str, model: str) -> 
                         {
                             "role": "system",
                             "content": (
-                                "Write concise, factual resume summaries strictly from the supplied candidate data. "
-                                "Never invent metrics, years of experience, companies, degrees, or unmentioned skills."
+                                system_prompt or (
+                                    "Write concise, factual resume summaries strictly from the supplied candidate data. "
+                                    "Never invent metrics, years of experience, companies, degrees, or unmentioned skills."
+                                )
                             ),
                         },
                         {"role": "user", "content": prompt},
                     ],
                     "temperature": 0.3,
-                    "max_tokens": 280,
+                    "max_tokens": max_tokens,
                 },
                 timeout=15.0,
             )
