@@ -371,7 +371,7 @@ export default function MatchingPage() {
                     {result.alignment_band}
                   </span>
                   <div className="mt-2 text-xs text-muted">Calculation Formula</div>
-                  <div className="mono text-xs mt-1" style={{ background: '#f1f5f9', padding: '7px 10px', borderRadius: 8 }}>
+                  <div className="mono text-xs mt-1" style={{ background: 'var(--bg-surface-subtle)', padding: '7px 10px', borderRadius: 8 }}>
                     {result.calculation_formula}
                   </div>
                 </div>

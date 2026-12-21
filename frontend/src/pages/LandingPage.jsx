@@ -8,13 +8,13 @@ import {
   Github,
   Menu,
   ScanSearch,
-  Sparkles,
   Target,
   UploadCloud,
   WandSparkles,
   X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import BrandLogo from '../components/BrandLogo';
 
 const FEATURES = [
   { icon: ScanSearch, title: 'AI Resume Analysis', text: 'Extract structured experience, education, skills, projects, and certifications from your resume.' },
@@ -84,15 +84,22 @@ export default function LandingPage() {
     <div className="landing-page">
       <header className="landing-nav">
         <div className="landing-nav-inner">
-          <Link to="/" className="landing-brand" aria-label="HireMatch AI home">
-            <span className="landing-brand-icon"><Sparkles size={18} /></span>
-            HireMatch<span> AI</span>
-          </Link>
+          <BrandLogo className="landing-brand" />
           <nav className={`landing-links ${menuOpen ? 'open' : ''}`} aria-label="Primary navigation">
             <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
             <a href="#features" onClick={() => setMenuOpen(false)}>Features</a>
             <a href="#how-it-works" onClick={() => setMenuOpen(false)}>How It Works</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
+            <div className="landing-mobile-actions">
+              {isAuthenticated ? (
+                <Link to="/dashboard" className="landing-btn landing-btn-primary" onClick={() => setMenuOpen(false)}>Dashboard <ArrowRight size={16} /></Link>
+              ) : (
+                <>
+                  <Link to="/login" className="landing-btn landing-btn-ghost" onClick={() => setMenuOpen(false)}>Login</Link>
+                  <Link to="/register" className="landing-btn landing-btn-primary" onClick={() => setMenuOpen(false)}>Get Started</Link>
+                </>
+              )}
+            </div>
           </nav>
           <div className="landing-actions">
             {isAuthenticated ? (
@@ -114,6 +121,7 @@ export default function LandingPage() {
         <section className="landing-hero" id="home">
           <div className="hero-glow" />
           <div className="hero-copy reveal">
+            <img className="landing-hero-logo" src="/hirematch-ai-logo.png" alt="HireMatch AI" />
             <div className="hero-eyebrow"><span /> AI-powered career intelligence</div>
             <h1>Find Your Perfect <em>Career Match.</em></h1>
             <p>HireMatch AI turns resume evidence into clear job matches, actionable skill insights, and a more focused career journey.</p>
@@ -208,7 +216,7 @@ export default function LandingPage() {
 
       <footer className="landing-footer">
         <div className="footer-brand">
-          <Link to="/" className="landing-brand"><span className="landing-brand-icon"><Sparkles size={18} /></span>HireMatch<span> AI</span></Link>
+          <BrandLogo className="landing-footer-brand" />
           <p>Explainable AI resume screening and job matching.</p>
         </div>
         <div className="footer-links">

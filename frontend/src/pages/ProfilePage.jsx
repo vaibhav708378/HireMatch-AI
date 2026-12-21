@@ -90,7 +90,7 @@ export default function ProfilePage() {
             </div>
             <div className="form-group">
               <label className="form-label">Email Address</label>
-              <input className="input" value={form.email} disabled style={{ background: '#f1f5f9' }} />
+              <input className="input" value={form.email} disabled />
             </div>
           </div>
 

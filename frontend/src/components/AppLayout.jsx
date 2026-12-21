@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   ChevronDown,
@@ -11,7 +11,6 @@ import {
   LogOut,
   Menu,
   Settings,
-  Sparkles,
   Target,
   User,
   Wand2,
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import BrandLogo from './BrandLogo';
 
 const CANDIDATE_NAV_GROUPS = [
   {
@@ -68,6 +68,7 @@ export default function AppLayout({ children }) {
   const { user, logout } = useAuth();
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -94,15 +95,10 @@ export default function AppLayout({ children }) {
 
       <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`} aria-label="Main navigation">
         <div className="sidebar-brand">
-          <Link to="/dashboard" className="brand-mark" onClick={() => setSidebarOpen(false)}>
-            <span className="brand-icon">
-              <Sparkles size={18} />
-            </span>
-            <span>HireMatch-AI</span>
-          </Link>
+          <BrandLogo to="/dashboard" className="brand-mark" />
           <button
             className="mobile-menu-btn"
-            style={{ color: '#cbd5e1', borderColor: 'rgba(148,163,184,0.25)' }}
+            style={{ color: 'var(--text-secondary)', borderColor: 'var(--border-strong)' }}
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
           >
@@ -200,7 +196,11 @@ export default function AppLayout({ children }) {
           </div>
         </header>
 
-        <main className="page-content">{children}</main>
+        <main className="page-content" key={location.pathname}>{children}</main>
+        <footer className="app-footer">
+          <BrandLogo to="/dashboard" className="app-footer-brand" />
+          <span>© {new Date().getFullYear()} HireMatch AI</span>
+        </footer>
       </div>
     </div>
   );

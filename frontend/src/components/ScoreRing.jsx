@@ -7,11 +7,6 @@ export default function ScoreRing({ score = 0, label = 'Match Score', size = 148
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (safeScore / 100) * circumference;
 
-  let color = '#e11d48';
-  if (safeScore >= 80) color = '#059669';
-  else if (safeScore >= 60) color = '#4f46e5';
-  else if (safeScore >= 40) color = '#d97706';
-
   return (
     <div className="score-ring-wrap" style={{ width: size, height: size }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
@@ -20,7 +15,7 @@ export default function ScoreRing({ score = 0, label = 'Match Score', size = 148
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#e2e8f0"
+          stroke="var(--border-subtle)"
           strokeWidth={stroke}
         />
         <circle
@@ -28,7 +23,7 @@ export default function ScoreRing({ score = 0, label = 'Match Score', size = 148
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={color}
+          stroke="var(--color-brown)"
           strokeWidth={stroke}
           strokeDasharray={circumference}
           strokeDashoffset={offset}

@@ -195,7 +195,7 @@ export default function ImprovementPage() {
 
         {summaryResult ? (
           <div>
-            <div style={{ background: '#f8fafc', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: 16, fontSize: '0.95rem', lineHeight: 1.65 }}>
+            <div style={{ background: 'var(--bg-surface-subtle)', border: '1px solid var(--border-subtle)', borderRadius: 12, padding: 16, fontSize: '0.95rem', lineHeight: 1.65 }}>
               {summaryResult.summary}
             </div>
             <div className="flex-between flex-wrap gap-2 mt-3">
@@ -250,8 +250,8 @@ export default function ImprovementPage() {
                 <div
                   key={sug.id}
                   style={{
-                    border: `1px solid ${decision === 'accepted' ? '#a7f3d0' : decision === 'dismissed' ? '#e2e8f0' : 'var(--border-subtle)'}`,
-                    background: decision === 'accepted' ? '#f0fdf4' : decision === 'dismissed' ? '#f8fafc' : '#fff',
+                    border: `1px solid ${decision === 'accepted' ? 'var(--color-brown-hover)' : 'var(--border-subtle)'}`,
+                    background: decision === 'accepted' ? 'rgba(176,141,105,.12)' : decision === 'dismissed' ? 'var(--bg-surface-subtle)' : 'var(--bg-surface)',
                     opacity: decision === 'dismissed' ? 0.65 : 1,
                     borderRadius: 12,
                     padding: 15,
@@ -280,7 +280,7 @@ export default function ImprovementPage() {
                     </div>
                   </div>
                   {sug.original && (
-                    <div className="text-xs mb-2" style={{ color: '#64748b', background: '#f1f5f9', padding: '7px 10px', borderRadius: 7 }}>
+                    <div className="text-xs mb-2" style={{ color: 'var(--text-secondary)', background: 'var(--bg-surface-subtle)', padding: '7px 10px', borderRadius: 7 }}>
                       <strong>Original:</strong> {sug.original}
                     </div>
                   )}

@@ -70,7 +70,7 @@ export default function SettingsPage() {
       <div className="grid-2" style={{ alignItems: 'start' }}>
         <div className="card">
           <div className="card-header">
-            <h3 className="flex-center"><Sliders size={18} color="#4f46e5" /> Default Match Weights</h3>
+            <h3 className="flex-center"><Sliders size={18} color="var(--color-brown)" /> Default Match Weights</h3>
             <span className="badge badge-slate">Sum: {Math.round(sum)}%</span>
           </div>
           <p className="text-sm mb-4">

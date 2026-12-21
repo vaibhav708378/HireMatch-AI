@@ -180,7 +180,7 @@ export default function SkillGapPage() {
                   {gap.related_skills.map((rel) => (
                     <div key={rel.missing_skill} style={{ fontSize: '0.84rem', padding: 9, background: 'var(--amber-50)', borderRadius: 9 }}>
                       <strong>{rel.missing_skill}</strong>
-                      <div className="text-xs" style={{ color: '#78350f' }}>{rel.note}</div>
+                      <div className="text-xs" style={{ color: 'var(--text-secondary)' }}>{rel.note}</div>
                     </div>
                   ))}
                 </div>
@@ -192,7 +192,7 @@ export default function SkillGapPage() {
 
           <div className="card mb-4">
             <div className="card-header">
-              <h3 className="flex-center"><TrendingUp size={18} color="#4f46e5" /> Actionable Upskilling Recommendations</h3>
+              <h3 className="flex-center"><TrendingUp size={18} color="var(--color-brown)" /> Actionable Upskilling Recommendations</h3>
             </div>
             {gap.recommendations?.length > 0 ? (
               <div className="grid-2" style={{ gap: 16 }}>

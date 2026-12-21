@@ -155,7 +155,7 @@ export default function ResumeUploadPage() {
               '12. Certifications',
             ].map((item) => (
               <div key={item} className="flex-center text-sm" style={{ color: 'var(--text-secondary)' }}>
-                <CheckCircle2 size={15} color="#059669" />
+                <CheckCircle2 size={15} color="var(--color-brown-hover)" />
                 {item}
               </div>
             ))}

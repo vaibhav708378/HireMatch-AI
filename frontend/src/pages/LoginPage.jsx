@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, CheckCircle2, Lock, Mail, Sparkles } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Lock, Mail } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import BrandLogo from '../components/BrandLogo';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -61,26 +62,24 @@ export default function LoginPage() {
   return (
     <div className="auth-page">
       <div className="auth-aside">
-        <Link to="/" className="brand-mark">
-          <span className="brand-icon"><Sparkles size={18} /></span>
-          <span>HireMatch-AI</span>
-        </Link>
+        <BrandLogo />
         <div>
           <h1 style={{ color: '#fff', fontSize: '2.1rem', lineHeight: 1.2 }}>
             Analyze. Match. Grow.
           </h1>
-          <p style={{ color: '#cbd5e1', marginTop: 14, maxWidth: 420 }}>
+          <p style={{ color: 'var(--text-secondary)', marginTop: 14, maxWidth: 420 }}>
             Sign in to access your uploaded resumes, explainable match reports, skill gap roadmaps,
             and private job application tracker.
           </p>
         </div>
-        <p style={{ color: '#94a3b8', fontSize: '0.82rem' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
           Secured with bcrypt password hashing, JWT authentication, and per-user MongoDB isolation.
         </p>
       </div>
 
       <div className="auth-main">
         <div className="auth-card">
+          <BrandLogo className="auth-card-brand" />
           <div className="mb-4">
             <h2>{forgotMode ? 'Reset password' : 'Welcome back'}</h2>
             <p className="text-sm mt-2">
@@ -109,7 +108,7 @@ export default function LoginPage() {
               <div className="form-group">
                 <label htmlFor="login-email" className="form-label">Email address</label>
                 <div style={{ position: 'relative' }}>
-                  <Mail size={16} style={{ position: 'absolute', left: 11, top: 12, color: '#94a3b8' }} />
+                  <Mail size={16} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
                   <input
                     id="login-email"
                     type="email"
@@ -137,7 +136,7 @@ export default function LoginPage() {
                   </button>
                 </div>
                 <div style={{ position: 'relative' }}>
-                  <Lock size={16} style={{ position: 'absolute', left: 11, top: 12, color: '#94a3b8' }} />
+                  <Lock size={16} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
                   <input
                     id="login-password"
                     type="password"

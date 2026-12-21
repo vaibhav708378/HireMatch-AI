@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AlertCircle, Lock, Mail, Sparkles, User } from 'lucide-react';
+import { AlertCircle, Lock, Mail, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import BrandLogo from '../components/BrandLogo';
 
 export default function RegisterPage() {
   const { register } = useAuth();
@@ -53,25 +54,23 @@ export default function RegisterPage() {
   return (
     <div className="auth-page">
       <div className="auth-aside">
-        <Link to="/" className="brand-mark">
-          <span className="brand-icon"><Sparkles size={18} /></span>
-          <span>HireMatch-AI</span>
-        </Link>
+        <BrandLogo />
         <div>
           <h1 style={{ color: '#fff', fontSize: '2.1rem', lineHeight: 1.2 }}>
             Build an honest edge in your job search
           </h1>
-          <p style={{ color: '#cbd5e1', marginTop: 14, maxWidth: 420 }}>
+          <p style={{ color: 'var(--text-secondary)', marginTop: 14, maxWidth: 420 }}>
             Every resume, analysis, and application stays strictly private to your account.
           </p>
         </div>
-        <p style={{ color: '#94a3b8', fontSize: '0.82rem' }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
           Zero hardcoded scores · Transparent NLP pipelines
         </p>
       </div>
 
       <div className="auth-main">
         <div className="auth-card">
+          <BrandLogo className="auth-card-brand" />
           <div className="mb-4">
             <h2>Create your account</h2>
             <p className="text-sm mt-2">Choose the workspace that fits your work.</p>
@@ -101,7 +100,7 @@ export default function RegisterPage() {
             <div className="form-group">
               <label htmlFor="reg-name" className="form-label">Full name</label>
               <div style={{ position: 'relative' }}>
-                <User size={16} style={{ position: 'absolute', left: 11, top: 12, color: '#94a3b8' }} />
+                <User size={16} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
                 <input
                   id="reg-name"
                   type="text"
@@ -118,7 +117,7 @@ export default function RegisterPage() {
             <div className="form-group">
               <label htmlFor="reg-email" className="form-label">Email address</label>
               <div style={{ position: 'relative' }}>
-                <Mail size={16} style={{ position: 'absolute', left: 11, top: 12, color: '#94a3b8' }} />
+                <Mail size={16} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
                 <input
                   id="reg-email"
                   type="email"
@@ -136,7 +135,7 @@ export default function RegisterPage() {
             <div className="form-group">
               <label htmlFor="reg-password" className="form-label">Password</label>
               <div style={{ position: 'relative' }}>
-                <Lock size={16} style={{ position: 'absolute', left: 11, top: 12, color: '#94a3b8' }} />
+                <Lock size={16} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
                 <input
                   id="reg-password"
                   type="password"
@@ -154,7 +153,7 @@ export default function RegisterPage() {
             <div className="form-group">
               <label htmlFor="reg-confirm" className="form-label">Confirm password</label>
               <div style={{ position: 'relative' }}>
-                <Lock size={16} style={{ position: 'absolute', left: 11, top: 12, color: '#94a3b8' }} />
+                <Lock size={16} style={{ position: 'absolute', left: 11, top: 12, color: 'var(--text-muted)' }} />
                 <input
                   id="reg-confirm"
                   type="password"

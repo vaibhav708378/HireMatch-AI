@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, Sparkles } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../context/ToastContext';
+import BrandLogo from '../components/BrandLogo';
 
 export default function ResetPasswordPage() {
   const [params] = useSearchParams();
@@ -45,10 +46,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="auth-main" style={{ minHeight: '100vh' }}>
       <div className="auth-card">
-        <Link to="/" className="brand-mark mb-4" style={{ color: '#0f172a' }}>
-          <span className="brand-icon"><Sparkles size={18} /></span>
-          <span>HireMatch-AI</span>
-        </Link>
+        <BrandLogo className="reset-brand mb-4" />
         <h2>Set a new password</h2>
         <p className="text-sm mt-2 mb-4">Choose a strong password for your account.</p>
 
