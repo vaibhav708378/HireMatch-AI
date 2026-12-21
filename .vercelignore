@@ -1,21 +1,77 @@
-.venv/
-venv/
-__pycache__/
-.pytest_cache/
-.mypy_cache/
-.ipynb_checkpoints/
+# Deploy the React app from frontend/ only. These rules also keep accidental
+# repository-root Vercel deployments from uploading backend/runtime content.
 
+# Python environments and generated files
+.venv/
+.venv-*/
+venv/
+env/
+ENV/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+
+# Test, lint, and build caches
+.pytest-work/
+.pytest_cache/
+**/.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+**/.cache/
+.tox/
+htmlcov/
+coverage.xml
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/
+
+# Local datasets, uploaded resumes, model downloads, and training artifacts
+data/
 datasets/
-checkpoints/
+uploads/
 models/
+checkpoints/
+training_checkpoints/
+wandb/
+mlruns/
 *.pt
 *.pth
 *.onnx
 *.h5
 *.pkl
+*.pickle
+*.joblib
+*.safetensors
+*.gguf
+*.tflite
 
-.git/
-node_modules/
-dist/
-build/
+# Temporary and local configuration files
+tmp/
+temp/
+**/tmp/
+**/temp/
+*.tmp
+*.temp
+*.bak
+*.log
 .env
+.env.*
+!.env.example
+
+# Python API and development-only repository files; backend is hosted separately
+app/
+src/
+tests/
+utils/
+docs/
+app.py
+requirements.txt
+render.yaml
+pytest.ini
+test_*.py
+create_sample_resume.py
+README.md
+.git/

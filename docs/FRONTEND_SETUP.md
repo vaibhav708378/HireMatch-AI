@@ -16,15 +16,21 @@ Visit `http://localhost:5173`. In development mode, Vite proxies `/api/*` reques
 
 ## 3. Environment Configuration
 
-Copy `frontend/.env.example` to `frontend/.env` only when deploying or pointing to a different backend origin:
+For local development, leave `VITE_API_BASE_URL` unset and Vite proxies `/api` to the local FastAPI service. For Vercel, set the project environment variable `VITE_API_BASE_URL` to the public FastAPI origin, for example:
 
 ```env
-VITE_API_BASE_URL=https://your-api-domain.com
+VITE_API_BASE_URL=https://your-hirematch-api.onrender.com
 ```
 
-Do **not** place database credentials, JWT secrets, or LLM API keys in frontend environment variables.
+Set it for Production and Preview as needed, then redeploy because Vite embeds this value at build time. Do **not** place database credentials, JWT secrets, or LLM API keys in frontend environment variables.
 
-## 4. Available Pages
+## 4. Deploy to Vercel
+
+Import the repository into Vercel and set **Root Directory** to `frontend`. Keep the Vite defaults: install `npm install`, build `npm run build`, and output directory `dist`. `frontend/vercel.json` provides SPA route fallback so pages such as `/dashboard` continue to work after refresh. The frontend project uses `frontend/.vercelignore`; the repository root also has ignore rules for deployments that use the repository root.
+
+After the FastAPI service is deployed, copy its public origin into `VITE_API_BASE_URL`. Add the exact Vercel production origin to the API's `CORS_ORIGINS` setting.
+
+## 5. Available Pages
 
 | Route | Page |
 |---|---|
@@ -50,7 +56,7 @@ Do **not** place database credentials, JWT secrets, or LLM API keys in frontend 
 | `/recruiter` | Recruiter dashboard and job management |
 | `/recruiter/jobs` | Applicant ranking and bulk resume screening |
 
-## 5. Testing & Production Build
+## 6. Testing & Production Build
 
 ```powershell
 cd frontend

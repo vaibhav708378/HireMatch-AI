@@ -61,3 +61,17 @@ Ensure local MongoDB is running, then run:
 .\.venv\Scripts\python.exe -m pytest tests -v
 ```
 Tests automatically use `hirematch_ai_test` and drop it when finished.
+
+## 8. Production Hosting
+
+The FastAPI API is a separate Render web service described by the repository's `render.yaml`; Vercel should host only `frontend/`. The Blueprint uses a 2 GB RAM service and a 2 GB persistent disk mounted at `/var/data`. Render persistent disks require a paid service plan. The disk stores uploaded resume files at `/var/data/uploads` and the Hugging Face cache at `/var/data/huggingface`, so both survive service restarts and redeploys.
+
+Set these backend environment variables in Render:
+
+- `MONGODB_URI`: MongoDB Atlas or another reachable MongoDB URI.
+- `JWT_SECRET_KEY`: a long, unique production secret.
+- `CORS_ORIGINS`: the exact Vercel production origin, for example `https://hirematch-ai-frontend.vercel.app`. Multiple origins can be comma-separated.
+- `FRONTEND_BASE_URL`: the Vercel origin, used to create password reset links.
+- `ENABLE_SENTENCE_TRANSFORMERS=true` and `SENTENCE_TRANSFORMER_MODEL=sentence-transformers/all-MiniLM-L6-v2` to enable embedding similarity.
+
+The sentence-transformer package remains a backend dependency. Model weights are not stored in this repository or the Vercel deployment: `SentenceTransformer` fetches the configured model from Hugging Face lazily on the first matching request and uses `HF_HOME` for its cache. Keep the backend's Hugging Face access enabled. The first match may take longer while weights download.

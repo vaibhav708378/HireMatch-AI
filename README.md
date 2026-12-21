@@ -136,12 +136,13 @@ The backend integration tests skip database-dependent cases when MongoDB is unre
 
 ## Deployment
 
-- Frontend: deploy frontend/ to Vercel and set VITE_API_BASE_URL to the backend origin.
-- Backend: deploy the FastAPI app to Render or another Python ASGI host with start command uvicorn app.main:app --host 0.0.0.0 --port $PORT.
+- Frontend: create a Vercel project from this repository with Root Directory `frontend`; use the Vite build command `npm run build` and output directory `dist`. Set `VITE_API_BASE_URL` to the public backend origin in the Vercel project settings.
+- Backend: deploy the FastAPI app separately using the root `render.yaml` Blueprint or another Python ASGI host. The Render start command is `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 - Database: use MongoDB Atlas and restrict network access to the backend host.
-- Configure production APP_ENV=production, a strong JWT_SECRET_KEY, explicit CORS_ORIGINS, persistent upload storage, SMTP if password reset mail is needed, and optional LLM credentials.
-- The first Sentence Transformers inference may need internet access to fetch the model unless it is pre-cached in the deployment image.
-- render.yaml provides a backend service blueprint with secret values left for the deployment dashboard. frontend/vercel.json supplies SPA route fallback behavior.
+- Configure production `APP_ENV=production`, a strong `JWT_SECRET_KEY`, explicit `CORS_ORIGINS` containing the Vercel origin, and `FRONTEND_BASE_URL` for password reset links. `render.yaml` sets a persistent upload/model cache disk and keeps secret values in the deployment dashboard.
+- Sentence Transformers remains enabled on the API service. Its weights are fetched from Hugging Face only when matching first uses embeddings and cached under `HF_HOME`; they are never bundled with Vercel's frontend.
+- A Render persistent disk requires a paid web service. Without persistent storage, resume file bytes in `uploads/` are lost on restart even though MongoDB metadata remains.
+- `frontend/vercel.json` supplies SPA route fallback behavior.
 
 ## Known limits
 

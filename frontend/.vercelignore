@@ -1,0 +1,33 @@
+# Vercel installs from package-lock.json and builds these files itself.
+node_modules/
+dist/
+coverage/
+.vite/
+.vitest/
+src/test/
+
+# Local environment files, caches, and temporary output
+.env
+.env.*
+!.env.example
+.cache/
+cache/
+tmp/
+temp/
+*.log
+*.tmp
+*.temp
+*.bak
+
+# Model weights and training artifacts should never ship with the web app.
+*.pt
+*.pth
+*.onnx
+*.h5
+*.pkl
+*.pickle
+*.joblib
+*.safetensors
+*.gguf
+*.tflite
+*.bin

@@ -2,9 +2,14 @@ services:
   - type: web
     name: hirematch-ai-api
     runtime: python
+    plan: 1c-2g
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
+    disk:
+      name: hirematch-runtime-data
+      mountPath: /var/data
+      sizeGB: 2
     envVars:
       - key: APP_ENV
         value: production
@@ -16,6 +21,10 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: HF_HOME
+        value: /var/data/huggingface
       - key: ENABLE_SENTENCE_TRANSFORMERS
         value: "true"
       - key: SENTENCE_TRANSFORMER_MODEL
