@@ -20,6 +20,11 @@ import ResumesListPage from './pages/ResumesListPage';
 import ResumeUploadPage from './pages/ResumeUploadPage';
 import SettingsPage from './pages/SettingsPage';
 import SkillGapPage from './pages/SkillGapPage';
+import MarketplacePage from './pages/MarketplacePage';
+import CoverLetterPage from './pages/CoverLetterPage';
+import InterviewPage from './pages/InterviewPage';
+import RecruiterPage from './pages/RecruiterPage';
+import { useAuth } from './context/AuthContext';
 
 function ProtectedPage({ children }) {
   return (
@@ -27,6 +32,19 @@ function ProtectedPage({ children }) {
       <AppLayout>{children}</AppLayout>
     </ProtectedRoute>
   );
+}
+
+function RolePage({ role, children }) {
+  const { user } = useAuth();
+  if (user?.role && user.role !== role) {
+    return <Navigate to={user.role === 'recruiter' ? '/recruiter' : '/dashboard'} replace />;
+  }
+  return <ProtectedPage>{children}</ProtectedPage>;
+}
+
+function DashboardRoute() {
+  const { user } = useAuth();
+  return <RolePage role={user?.role === 'recruiter' ? 'recruiter' : 'candidate'}>{user?.role === 'recruiter' ? <RecruiterPage /> : <DashboardPage />}</RolePage>;
 }
 
 export function AppRoutes() {
@@ -37,18 +55,23 @@ export function AppRoutes() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-      <Route path="/dashboard" element={<ProtectedPage><DashboardPage /></ProtectedPage>} />
-      <Route path="/resumes/upload" element={<ProtectedPage><ResumeUploadPage /></ProtectedPage>} />
-      <Route path="/resumes" element={<ProtectedPage><ResumesListPage /></ProtectedPage>} />
-      <Route path="/resumes/:id" element={<ProtectedPage><ResumeAnalysisPage /></ProtectedPage>} />
-      <Route path="/jobs" element={<ProtectedPage><JobAnalyzerPage /></ProtectedPage>} />
-      <Route path="/matching" element={<ProtectedPage><MatchingPage /></ProtectedPage>} />
-      <Route path="/skill-gaps" element={<ProtectedPage><SkillGapPage /></ProtectedPage>} />
-      <Route path="/skill-gaps/:analysisId" element={<ProtectedPage><SkillGapPage /></ProtectedPage>} />
-      <Route path="/improvement" element={<ProtectedPage><ImprovementPage /></ProtectedPage>} />
-      <Route path="/applications" element={<ProtectedPage><ApplicationsPage /></ProtectedPage>} />
+      <Route path="/dashboard" element={<DashboardRoute />} />
+      <Route path="/resumes/upload" element={<RolePage role="candidate"><ResumeUploadPage /></RolePage>} />
+      <Route path="/resumes" element={<RolePage role="candidate"><ResumesListPage /></RolePage>} />
+      <Route path="/resumes/:id" element={<RolePage role="candidate"><ResumeAnalysisPage /></RolePage>} />
+      <Route path="/jobs" element={<RolePage role="candidate"><JobAnalyzerPage /></RolePage>} />
+      <Route path="/matching" element={<RolePage role="candidate"><MatchingPage /></RolePage>} />
+      <Route path="/skill-gaps" element={<RolePage role="candidate"><SkillGapPage /></RolePage>} />
+      <Route path="/skill-gaps/:analysisId" element={<RolePage role="candidate"><SkillGapPage /></RolePage>} />
+      <Route path="/improvement" element={<RolePage role="candidate"><ImprovementPage /></RolePage>} />
+      <Route path="/applications" element={<RolePage role="candidate"><ApplicationsPage /></RolePage>} />
+      <Route path="/marketplace" element={<RolePage role="candidate"><MarketplacePage /></RolePage>} />
+      <Route path="/cover-letter" element={<RolePage role="candidate"><CoverLetterPage /></RolePage>} />
+      <Route path="/interview-prep" element={<RolePage role="candidate"><InterviewPage /></RolePage>} />
+      <Route path="/recruiter" element={<RolePage role="recruiter"><RecruiterPage /></RolePage>} />
+      <Route path="/recruiter/jobs" element={<RolePage role="recruiter"><RecruiterPage /></RolePage>} />
       <Route path="/profile" element={<ProtectedPage><ProfilePage /></ProtectedPage>} />
-      <Route path="/settings" element={<ProtectedPage><SettingsPage /></ProtectedPage>} />
+      <Route path="/settings" element={<RolePage role="candidate"><SettingsPage /></RolePage>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

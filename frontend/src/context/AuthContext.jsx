@@ -59,11 +59,12 @@ export function AuthProvider({ children }) {
     return res;
   };
 
-  const register = async (fullName, email, password) => {
+  const register = async (fullName, email, password, role = 'candidate') => {
     const res = await api.post('/auth/register', {
       full_name: fullName,
       email,
       password,
+      role,
     });
     setStoredSession(res.access_token, res.user);
     setToken(res.access_token);

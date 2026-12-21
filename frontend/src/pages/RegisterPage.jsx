@@ -13,6 +13,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
+  const [role, setRole] = useState('candidate');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -39,9 +40,9 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await register(fullName.trim(), email.trim(), password);
+      await register(fullName.trim(), email.trim(), password, role);
       toast.success('Account created! Welcome to HireMatch-AI.');
-      navigate('/dashboard', { replace: true });
+      navigate(role === 'recruiter' ? '/recruiter' : '/dashboard', { replace: true });
     } catch (err) {
       setError(err.message || 'Unable to create account.');
     } finally {
@@ -73,7 +74,7 @@ export default function RegisterPage() {
         <div className="auth-card">
           <div className="mb-4">
             <h2>Create your account</h2>
-            <p className="text-sm mt-2">Start screening resumes and matching jobs in minutes.</p>
+            <p className="text-sm mt-2">Choose the workspace that fits your work.</p>
           </div>
 
           {error && (
@@ -84,6 +85,19 @@ export default function RegisterPage() {
           )}
 
           <form onSubmit={handleSubmit} noValidate>
+            <fieldset className="form-group" style={{ border: 0, padding: 0, marginLeft: 0, marginRight: 0 }}>
+              <legend className="form-label">I am joining as</legend>
+              <div className="role-choice-grid">
+                <label className={`role-choice ${role === 'candidate' ? 'selected' : ''}`}>
+                  <input type="radio" name="account-role" value="candidate" checked={role === 'candidate'} onChange={() => setRole('candidate')} />
+                  <span><strong>Candidate</strong><small>Find jobs and improve your applications</small></span>
+                </label>
+                <label className={`role-choice ${role === 'recruiter' ? 'selected' : ''}`}>
+                  <input type="radio" name="account-role" value="recruiter" checked={role === 'recruiter'} onChange={() => setRole('recruiter')} />
+                  <span><strong>Recruiter</strong><small>Post openings and review applicants</small></span>
+                </label>
+              </div>
+            </fieldset>
             <div className="form-group">
               <label htmlFor="reg-name" className="form-label">Full name</label>
               <div style={{ position: 'relative' }}>

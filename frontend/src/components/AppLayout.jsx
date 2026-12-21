@@ -16,11 +16,15 @@ import {
   User,
   Wand2,
   X,
+  Globe2,
+  FileSignature,
+  MessageCircle,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
-const NAV_GROUPS = [
+const CANDIDATE_NAV_GROUPS = [
   {
     label: 'Workspace',
     items: [
@@ -28,6 +32,7 @@ const NAV_GROUPS = [
       { to: '/resumes/upload', label: 'Upload Resume', icon: FileUp },
       { to: '/resumes', label: 'My Resumes', icon: FileText },
       { to: '/jobs', label: 'Job Analyzer', icon: FileSearch },
+      { to: '/marketplace', label: 'Job Marketplace', icon: Globe2 },
     ],
   },
   {
@@ -36,6 +41,8 @@ const NAV_GROUPS = [
       { to: '/matching', label: 'Match Results', icon: GitCompare },
       { to: '/skill-gaps', label: 'Skill Gap Analysis', icon: Target },
       { to: '/improvement', label: 'Resume Improvement', icon: Wand2 },
+      { to: '/cover-letter', label: 'Cover Letter', icon: FileSignature },
+      { to: '/interview-prep', label: 'Interview Prep', icon: MessageCircle },
     ],
   },
   {
@@ -46,6 +53,14 @@ const NAV_GROUPS = [
       { to: '/settings', label: 'Settings', icon: Settings },
     ],
   },
+];
+
+const RECRUITER_NAV_GROUPS = [
+  { label: 'Recruiting', items: [
+    { to: '/recruiter', label: 'Recruiter Dashboard', icon: LayoutDashboard },
+    { to: '/recruiter/jobs', label: 'Jobs & Candidates', icon: Users },
+    { to: '/profile', label: 'Company Profile', icon: User },
+  ] },
 ];
 
 export default function AppLayout({ children }) {
@@ -95,7 +110,7 @@ export default function AppLayout({ children }) {
         </div>
 
         <nav className="sidebar-nav">
-          {NAV_GROUPS.map((group) => (
+          {(user?.role === 'recruiter' ? RECRUITER_NAV_GROUPS : CANDIDATE_NAV_GROUPS).map((group) => (
             <div key={group.label}>
               <div className="nav-section-label">{group.label}</div>
               {group.items.map((item) => {
@@ -104,7 +119,7 @@ export default function AppLayout({ children }) {
                   <NavLink
                     key={item.to}
                     to={item.to}
-                    end={item.to === '/resumes' || item.to === '/dashboard'}
+                    end={item.to === '/resumes' || item.to === '/dashboard' || item.to === '/recruiter'}
                     className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
                     onClick={() => setSidebarOpen(false)}
                   >
@@ -135,16 +150,13 @@ export default function AppLayout({ children }) {
             >
               <Menu size={19} />
             </button>
-            <span className="text-sm text-muted" style={{ fontWeight: 500 }}>
-              Explainable AI Resume Screening &amp; Job Matching
+          <span className="text-sm text-muted" style={{ fontWeight: 500 }}>
+              {user?.role === 'recruiter' ? 'Recruiting workspace · Explainable candidate review' : 'Explainable AI Resume Screening & Job Matching'}
             </span>
           </div>
 
           <div className="topbar-right">
-            <Link to="/resumes/upload" className="btn btn-primary btn-sm">
-              <FileUp size={15} />
-              Upload Resume
-            </Link>
+            {user?.role !== 'recruiter' && <Link to="/resumes/upload" className="btn btn-primary btn-sm"><FileUp size={15} />Upload Resume</Link>}
 
             <div className="dropdown">
               <button
