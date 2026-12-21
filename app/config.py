@@ -96,11 +96,13 @@ class Settings:
 
     upload_dir: Path = BASE_DIR / "uploads"
     max_upload_size_mb: int = 5
+    api_rate_limit_per_minute: int = 120
+    auth_rate_limit_per_minute: int = 12
 
     default_weights: ScoringWeights = field(default_factory=ScoringWeights)
 
     enable_sentence_transformers: bool = False
-    sentence_transformer_model: str = "all-MiniLM-L6-v2"
+    sentence_transformer_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
     llm_provider: str = ""
     llm_api_key: str = ""
@@ -170,6 +172,8 @@ def load_settings() -> Settings:
         cors_origins=_parse_origins(os.getenv("CORS_ORIGINS")),
         upload_dir=upload_dir,
         max_upload_size_mb=max(1, _parse_int(os.getenv("MAX_UPLOAD_SIZE_MB"), 5)),
+        api_rate_limit_per_minute=max(30, _parse_int(os.getenv("API_RATE_LIMIT_PER_MINUTE"), 120)),
+        auth_rate_limit_per_minute=max(5, _parse_int(os.getenv("AUTH_RATE_LIMIT_PER_MINUTE"), 12)),
         default_weights=ScoringWeights(
             skills=_parse_float(os.getenv("MATCH_WEIGHT_SKILLS"), 40.0),
             semantic=_parse_float(os.getenv("MATCH_WEIGHT_SEMANTIC"), 30.0),
@@ -180,7 +184,7 @@ def load_settings() -> Settings:
             os.getenv("ENABLE_SENTENCE_TRANSFORMERS"), False
         ),
         sentence_transformer_model=os.getenv(
-            "SENTENCE_TRANSFORMER_MODEL", "all-MiniLM-L6-v2"
+            "SENTENCE_TRANSFORMER_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
         ).strip(),
         llm_provider=os.getenv("LLM_PROVIDER", "").strip().lower(),
         llm_api_key=os.getenv("LLM_API_KEY", "").strip(),

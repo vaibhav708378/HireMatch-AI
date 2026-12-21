@@ -81,6 +81,19 @@ class ResumeExtractionError(ValueError):
 def extract_pdf_text(file_path: str | Path) -> str:
     """Extract text safely from all pages of a PDF file."""
     try:
+        import fitz  # PyMuPDF
+
+        with fitz.open(str(file_path)) as doc:
+            fitz_text = clean_raw_text("\n\n".join(page.get_text("text") for page in doc))
+        if fitz_text:
+            return fitz_text
+    except ImportError:
+        pass
+    except Exception:
+        # pypdf below gives a consistent error for corrupt and encrypted files.
+        pass
+
+    try:
         reader = PdfReader(str(file_path))
     except Exception as exc:
         raise ResumeExtractionError(

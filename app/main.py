@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import time
+from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -10,7 +12,6 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from fastapi import HTTPException
 from pymongo.errors import PyMongoError, ServerSelectionTimeoutError
 
 from app.config import get_settings
@@ -77,6 +78,35 @@ def create_app() -> FastAPI:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type", "Accept"],
     )
+
+    # Per-process sliding-window limits. Multi-worker deployments should also
+    # apply a shared gateway limiter so all workers use the same request budget.
+    request_windows: dict[str, deque[float]] = defaultdict(deque)
+
+    @application.middleware("http")
+    async def rate_limit_requests(request: Request, call_next):
+        if request.method == "OPTIONS" or request.url.path in {"/", "/health", "/docs", "/openapi.json", "/redoc"}:
+            return await call_next(request)
+        client_host = request.client.host if request.client else "unknown"
+        now = time.monotonic()
+        is_auth = request.url.path.startswith(("/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password"))
+        limit = settings.auth_rate_limit_per_minute if is_auth else settings.api_rate_limit_per_minute
+        window = request_windows[client_host]
+        while window and now - window[0] >= 60:
+            window.popleft()
+        if len(window) >= limit:
+            return JSONResponse(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                content={"detail": "Too many requests. Please wait and try again."},
+                headers={"Retry-After": "60"},
+            )
+        window.append(now)
+        if len(request_windows) > 5000:
+            expired_before = now - 60
+            for host in list(request_windows):
+                if not request_windows[host] or request_windows[host][-1] < expired_before:
+                    request_windows.pop(host, None)
+        return await call_next(request)
 
     # Consistent error handlers (never leak stack traces or secrets)
     @application.exception_handler(RequestValidationError)
