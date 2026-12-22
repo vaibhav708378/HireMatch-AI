@@ -57,6 +57,7 @@ On startup, `app/database.py` creates indexes for users, profiles, resumes, anal
 
 Ensure local MongoDB is running, then run:
 ```powershell
+pip install -r app/requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest tests -v
 ```
 Tests automatically use `hirematch_ai_test` and drop it when finished.

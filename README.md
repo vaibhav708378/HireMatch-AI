@@ -58,7 +58,7 @@ Useful backend modules:
 
 ## Local setup
 
-Prerequisites: Python 3.10 or newer, Node.js 18 or newer, npm, and a running MongoDB instance or Atlas database.
+Prerequisites: Python 3.13, Node.js 18 or newer, npm, and a running MongoDB instance or Atlas database.
 
 1. Create a Python environment and install backend packages.
 
@@ -123,6 +123,7 @@ Registration accepts candidate or recruiter as the account role. Older accounts 
 
 Backend tests use an isolated MongoDB database and clean it after the suite:
 
+    pip install -r app/requirements-dev.txt
     python -m pytest -q
 
 Frontend tests and production build:
