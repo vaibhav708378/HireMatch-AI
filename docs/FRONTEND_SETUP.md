@@ -16,10 +16,10 @@ Visit `http://localhost:5173`. In development mode, Vite proxies `/api/*` reques
 
 ## 3. Environment Configuration
 
-For local development, leave `VITE_API_BASE_URL` unset and Vite proxies `/api` to the local FastAPI service. For Vercel, set the project environment variable `VITE_API_BASE_URL` to the public FastAPI origin, for example:
+For local development, leave `VITE_API_URL` unset and Vite proxies `/api` to the local FastAPI service. For Vercel, set the project environment variable `VITE_API_URL` to the public FastAPI origin, for example:
 
 ```env
-VITE_API_BASE_URL=https://your-hirematch-api.onrender.com
+VITE_API_URL=https://your-hirematch-api.onrender.com
 ```
 
 Set it for Production and Preview as needed, then redeploy because Vite embeds this value at build time. Do **not** place database credentials, JWT secrets, or LLM API keys in frontend environment variables.
@@ -28,7 +28,7 @@ Set it for Production and Preview as needed, then redeploy because Vite embeds t
 
 Import the repository into Vercel and set **Root Directory** to `frontend`. Keep the Vite defaults: install `npm install`, build `npm run build`, and output directory `dist`. `frontend/vercel.json` provides SPA route fallback so pages such as `/dashboard` continue to work after refresh. The frontend project uses `frontend/.vercelignore`; the repository root also has ignore rules for deployments that use the repository root.
 
-After the FastAPI service is deployed, copy its public origin into `VITE_API_BASE_URL`. Add the exact Vercel production origin to the API's `CORS_ORIGINS` setting.
+After the FastAPI service is deployed, copy its public origin into `VITE_API_URL`. Add the exact Vercel production origin to the API's `CORS_ORIGINS` setting. The older `VITE_API_BASE_URL` name remains supported for compatibility.
 
 ## 5. Available Pages
 

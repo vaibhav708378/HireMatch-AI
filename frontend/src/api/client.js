@@ -1,13 +1,13 @@
 /**
  * Centralized REST API client for HireMatch-AI backend.
- * Uses Vite's /api proxy in development or VITE_API_BASE_URL when configured.
+ * Uses Vite's /api proxy in development or VITE_API_URL when configured.
  */
 
 const TOKEN_KEY = 'hirematch_access_token';
 const USER_KEY = 'hirematch_user';
 
 export function getApiBase() {
-  const configured = import.meta.env.VITE_API_BASE_URL;
+  const configured = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
   if (configured && configured.trim()) {
     return configured.replace(/\/+$/, '');
   }

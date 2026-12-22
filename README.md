@@ -64,14 +64,13 @@ Prerequisites: Python 3.10 or newer, Node.js 18 or newer, npm, and a running Mon
 
        python -m venv .venv
        .\.venv\Scripts\activate
-       pip install -r requirements.txt
-       python -m spacy download en_core_web_sm
+       pip install -r app/requirements.txt
 
-   The spaCy model is optional; the NLP pipeline has a fallback if it is not installed. Sentence Transformers and its PyTorch dependency are large downloads.
+   The NLP pipeline falls back to its built-in processor when a spaCy model is unavailable. Sentence Transformers and its PyTorch dependency are large downloads.
 
-2. Copy .env.example to .env. Set a strong JWT_SECRET_KEY and a valid MongoDB URI. Keep .env local.
+2. Copy `app/.env.example` to `.env`. Set a strong JWT_SECRET_KEY and a valid MongoDB URI. Keep `.env` local.
 
-       Copy-Item .env.example .env
+       Copy-Item app/.env.example .env
 
 3. Start the backend.
 
@@ -85,11 +84,11 @@ Prerequisites: Python 3.10 or newer, Node.js 18 or newer, npm, and a running Mon
        npm install
        npm run dev
 
-   Open http://localhost:5173. Vite proxies /api requests to the local FastAPI server. Set VITE_API_BASE_URL in frontend/.env for a deployed or separately hosted API.
+   Open http://localhost:5173. Vite proxies /api requests to the local FastAPI server. Set VITE_API_URL in frontend/.env for a deployed or separately hosted API.
 
 ## Environment configuration
 
-The full list is in .env.example. The primary settings are:
+The full list is in `app/.env.example`. The primary settings are:
 
 - MONGODB_URI and DATABASE_NAME for MongoDB
 - JWT_SECRET_KEY and JWT_ACCESS_TOKEN_EXPIRE_MINUTES for authentication
@@ -136,7 +135,7 @@ The backend integration tests skip database-dependent cases when MongoDB is unre
 
 ## Deployment
 
-- Frontend: create a Vercel project from this repository with Root Directory `frontend`; use the Vite build command `npm run build` and output directory `dist`. Set `VITE_API_BASE_URL` to the public backend origin in the Vercel project settings.
+- Frontend: create a Vercel project from this repository with Root Directory `frontend`; use the Vite build command `npm run build` and output directory `dist`. Set `VITE_API_URL` to the public backend origin in the Vercel project settings. `VITE_API_BASE_URL` remains accepted as a compatibility alias.
 - Backend: deploy the FastAPI app separately using the root `render.yaml` Blueprint or another Python ASGI host. The Render start command is `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 - Database: use MongoDB Atlas and restrict network access to the backend host.
 - Configure production `APP_ENV=production`, a strong `JWT_SECRET_KEY`, explicit `CORS_ORIGINS` containing the Vercel origin, and `FRONTEND_BASE_URL` for password reset links. `render.yaml` sets a persistent upload/model cache disk and keeps secret values in the deployment dashboard.

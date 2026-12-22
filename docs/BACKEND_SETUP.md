@@ -12,14 +12,13 @@ python -m venv .venv
 ## 2. Install Python Dependencies
 
 ```powershell
-pip install -r requirements.txt
-python -m spacy download en_core_web_sm
+pip install -r app/requirements.txt
 ```
 
 ## 3. Configure Environment Variables
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item app/.env.example .env
 ```
 
 Set at minimum:
@@ -34,7 +33,7 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 ## 4. AI Integrations
 
-- **Sentence Transformers embeddings**: Install from `requirements.txt` and set `ENABLE_SENTENCE_TRANSFORMERS=true`. The configured model is `sentence-transformers/all-MiniLM-L6-v2` and loads lazily on the first match request. When the package or model cannot load, the API reports and uses the local TF-IDF + keyword + skill-ontology fallback.
+- **Sentence Transformers embeddings**: Install from `app/requirements.txt` and set `ENABLE_SENTENCE_TRANSFORMERS=true`. The configured model is `sentence-transformers/all-MiniLM-L6-v2` and loads lazily on the first match request. When the package or model cannot load, the API reports and uses the local TF-IDF + keyword + skill-ontology fallback.
 - **External LLM summaries**: Set `LLM_PROVIDER=gemini` or `LLM_PROVIDER=openai` along with `LLM_API_KEY` (and optional `LLM_MODEL`). Kept strictly on the backend. Falls back to the factual NLP template engine if unconfigured or unreachable.
 - **Password reset emails**: Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, and `FRONTEND_BASE_URL`.
 
