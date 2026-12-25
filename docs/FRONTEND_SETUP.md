@@ -49,12 +49,14 @@ After the FastAPI service is deployed, copy its public origin into `VITE_API_URL
 | `/improvement` | Resume Improvement & Summary Generator |
 | `/applications` | Application Tracker |
 | `/profile` | User Profile |
-| `/settings` | Scoring Weights & Server Capabilities |
+| `/settings` | Scoring Weights & Server Capabilities, including optional model readiness |
 | `/marketplace` | Live recruiter-posted jobs, recommendations, saves, and applications |
 | `/cover-letter` | Editable factual cover letter drafts |
 | `/interview-prep` | Role-specific interview practice and answer feedback |
 | `/recruiter` | Recruiter dashboard and job management |
-| `/recruiter/jobs` | Applicant ranking and bulk resume screening |
+| `/recruiter/jobs` | Explainable applicant ranking, optional top-20 reranking, and bulk resume screening |
+
+Recruiter compatibility scores are decision-support indices, never hiring probabilities. The UI shows matched and missing skills and experience evidence; reviewers can inspect each candidate resume through the authenticated resume workflow.
 
 ## 6. Testing & Production Build
 

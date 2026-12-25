@@ -12,7 +12,7 @@ Authorization: Bearer <access_token>
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | GET | `/` | Public | Basic API info & docs link |
-| GET | `/health` | Public | DB connectivity, spaCy status, optional feature flags |
+| GET | `/health` | Public | Backend and MongoDB status plus spaCy, embedding, Cross-Encoder, LLM, OCR, and LightGBM statuses; never returns secrets or private model paths |
 
 ## Authentication (`/auth`)
 | Method | Endpoint | Auth | Description |
@@ -27,7 +27,7 @@ Authorization: Bearer <access_token>
 ## Resumes (`/resumes`)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| POST | `/resumes/upload` | Bearer | Multipart file upload (`.pdf`, `.docx`, `.txt`), parse & store |
+| POST | `/resumes/upload` | Bearer | Multipart file upload (`.pdf`, `.docx`, `.txt`), parse & store; optional OCR runs only for PDFs with no extracted text |
 | GET | `/resumes` | Bearer | Paginated list of user's resumes |
 | GET | `/resumes/{resume_id}` | Bearer | Full parsed resume + extracted text preview |
 | PUT | `/resumes/{resume_id}/replace` | Bearer | Replace file, re-parse, delete old file |
@@ -51,6 +51,8 @@ Authorization: Bearer <access_token>
 | GET | `/matching/{analysis_id}/report` | Bearer | Download Markdown compatibility report |
 | GET | `/matching/{analysis_id}/report.pdf` | Bearer | Download PDF compatibility report |
 | DELETE | `/matching/{analysis_id}` | Bearer | Delete match analysis |
+
+Matching responses include weighted score contributions, exact matched and missing skills, related skills, semantic details, and experience and education comparisons. The score is decision support and is not a hiring probability.
 
 ## Skills (`/skills`)
 | Method | Endpoint | Auth | Description |
@@ -102,8 +104,8 @@ Authorization: Bearer <access_token>
 | GET | `/recruiter/dashboard` | Recruiter | Posting, application, and status counts |
 | POST / GET | `/recruiter/jobs` | Recruiter | Create and list owned job postings |
 | PUT / DELETE | `/recruiter/jobs/{job_id}` | Recruiter | Update or close an owned posting |
-| GET | `/recruiter/jobs/{job_id}/candidates` | Recruiter | Explainable applicant ranking for that recruiter’s job |
-| POST | `/recruiter/jobs/{job_id}/screen` | Recruiter | Parse and screen up to 20 PDF, DOCX, or TXT resumes |
+| GET | `/recruiter/jobs/{job_id}/candidates` | Recruiter | Explainable applicant ranking; optional Cross-Encoder reranks the existing top 20 candidates |
+| POST | `/recruiter/jobs/{job_id}/screen` | Recruiter | Parse and screen up to 20 PDF, DOCX, or TXT resumes, with the same optional ranking services |
 | GET | `/recruiter/jobs/{job_id}/screenings` | Recruiter | Retrieve saved bulk screening results |
 | PATCH | `/recruiter/applications/{application_id}/status` | Recruiter | Update status for an application to the recruiter’s own job |
 | GET | `/recruiter/jobs/{job_id}/candidates.csv` | Recruiter | Export applicant details to CSV |
@@ -123,3 +125,5 @@ Authorization: Bearer <access_token>
 | POST | `/resumes/ats-score` | Bearer | Explainable structure, parsing, contact, and optional job-skill estimate |
 
 Registration accepts a role of `candidate` or `recruiter`. Existing accounts without a stored role are treated as candidates.
+
+Recruiter ranking responses include `match_score` (the original explainable matcher score), `ranking_score` (the score used for order), `ranking_method`, factor details, and a top-level `score_label`. If Cross-Encoder is active, each reranked candidate also includes `cross_encoder_relevance_index`; it is normalized but uncalibrated. LightGBM output is cohort-normalized. Neither is a hiring probability. If an optional model is disabled or fails, the baseline matcher order is retained. Resume text used transiently for reranking is not included in the response or stored in bulk screening records.

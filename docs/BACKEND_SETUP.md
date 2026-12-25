@@ -15,6 +15,15 @@ python -m venv .venv
 pip install -r app/requirements.txt
 ```
 
+The base requirements keep optional model runtimes out of the default install. To enable the Sentence Transformer and spaCy integrations locally:
+
+```powershell
+pip install -r app/requirements-embeddings.txt -r app/requirements-spacy.txt
+python -m spacy download en_core_web_sm
+```
+
+Other optional packages are listed in [MODEL_SETUP.md](MODEL_SETUP.md).
+
 ## 3. Configure Environment Variables
 
 ```powershell
@@ -33,8 +42,12 @@ python -c "import secrets; print(secrets.token_urlsafe(48))"
 
 ## 4. AI Integrations
 
-- **Sentence Transformers embeddings**: Install from `app/requirements.txt` and set `ENABLE_SENTENCE_TRANSFORMERS=true`. The configured model is `sentence-transformers/all-MiniLM-L6-v2` and loads lazily on the first match request. When the package or model cannot load, the API reports and uses the local TF-IDF + keyword + skill-ontology fallback.
-- **External LLM summaries**: Set `LLM_PROVIDER=gemini` or `LLM_PROVIDER=openai` along with `LLM_API_KEY` (and optional `LLM_MODEL`). Kept strictly on the backend. Falls back to the factual NLP template engine if unconfigured or unreachable.
+- **Sentence Transformers**: Install `requirements-embeddings.txt`, then set `ENABLE_SENTENCE_TRANSFORMERS=true`. `all-MiniLM-L6-v2` loads lazily on CPU. If weights cannot download or load, matching uses the TF-IDF and keyword fallback.
+- **spaCy**: Install `requirements-spacy.txt`, then run `python -m spacy download en_core_web_sm`. Entity extraction adds organization, date, and location signals; rule-based parsing remains in use if the package or model is absent.
+- **Cross-Encoder**: Uses the Sentence Transformers dependency. Set `ENABLE_CROSS_ENCODER=true` to rerank the existing matcher's top 20 recruiter candidates. Its normalized relevance index is uncalibrated, not a hiring probability.
+- **Gemini/OpenAI**: Set `LLM_PROVIDER=gemini` or `openai` and set the backend-only `LLM_API_KEY`. `LLM_MODEL` is optional. Requests have a bounded timeout and use factual templates if unavailable.
+- **PaddleOCR**: Install `requirements-ocr.txt` only where its platform wheels are supported. Set `ENABLE_OCR=true`; OCR runs only after PDF text extraction returns no text and is capped by `OCR_MAX_PAGES`.
+- **LightGBM**: Install `requirements-ranking.txt` only when a separately trained, validated model and its `.metadata.json` sidecar are available. It is disabled by default and will fall back unless the artifact passes metadata checks.
 - **Password reset emails**: Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, and `FRONTEND_BASE_URL`.
 
 The marketplace contains recruiter-created job posts only. Files under `data/sample_jobs` are development examples and are not imported as live listings.
@@ -72,6 +85,8 @@ Set these backend environment variables in Render:
 - `JWT_SECRET_KEY`: a long, unique production secret.
 - `CORS_ORIGINS`: the exact Vercel production origin, for example `https://hirematch-ai-frontend.vercel.app`. Multiple origins can be comma-separated.
 - `FRONTEND_BASE_URL`: the Vercel origin, used to create password reset links.
-- `ENABLE_SENTENCE_TRANSFORMERS=true` and `SENTENCE_TRANSFORMER_MODEL=sentence-transformers/all-MiniLM-L6-v2` to enable embedding similarity.
+- `ENABLE_SENTENCE_TRANSFORMERS=true` and `SENTENCE_TRANSFORMER_MODEL=sentence-transformers/all-MiniLM-L6-v2` to enable embedding similarity. Render installs its model runtime and `en_core_web_sm` through the Blueprint build command.
+- `ENABLE_CROSS_ENCODER=false` by default. Enabling it loads the Cross-Encoder lazily on the first recruiter ranking request and adds its model weights to the Hugging Face cache.
+- OCR and LightGBM remain disabled and are not installed in the default Render build. Enable either only after adding its optional runtime and capacity appropriate for the service.
 
-The sentence-transformer package remains a backend dependency. Model weights are not stored in this repository or the Vercel deployment: `SentenceTransformer` fetches the configured model from Hugging Face lazily on the first matching request and uses `HF_HOME` for its cache. Keep the backend's Hugging Face access enabled. The first match may take longer while weights download.
+Model weights are not stored in this repository or the Vercel deployment: model services fetch weights lazily and use `HF_HOME` for their cache. Keep backend access to the configured model source available. The first request using a model may take longer while weights download. Full environment and model details are in [MODEL_SETUP.md](MODEL_SETUP.md).
