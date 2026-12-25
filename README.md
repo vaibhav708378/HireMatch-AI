@@ -84,7 +84,7 @@ Prerequisites: Python 3.13, Node.js 18 or newer, npm, and a running MongoDB inst
        npm install
        npm run dev
 
-   Open http://localhost:5173. Vite proxies /api requests to the local FastAPI server. Set VITE_API_URL in frontend/.env for a deployed or separately hosted API.
+   Open https://hirematch-ai-lac.vercel.app/. Vite proxies /api requests to the local FastAPI server. Set VITE_API_URL in frontend/.env for a deployed or separately hosted API.
 
 ## Environment configuration
 
