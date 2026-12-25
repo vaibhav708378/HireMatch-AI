@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 from collections import Counter
 from threading import Lock
@@ -13,6 +14,7 @@ logger = logging.getLogger("hirematch.nlp")
 _nlp_instance: Any = None
 _nlp_load_attempted = False
 _nlp_lock = Lock()
+_nlp_error: str | None = None
 
 FALLBACK_STOP_WORDS = {
     "a", "an", "the", "and", "or", "but", "in", "on", "at", "to", "for", "of",
@@ -32,7 +34,7 @@ FALLBACK_STOP_WORDS = {
 
 def get_nlp():
     """Lazily load and cache the spaCy English pipeline once per process."""
-    global _nlp_instance, _nlp_load_attempted
+    global _nlp_instance, _nlp_load_attempted, _nlp_error
     if _nlp_load_attempted:
         return _nlp_instance
 
@@ -40,15 +42,18 @@ def get_nlp():
         if _nlp_load_attempted:
             return _nlp_instance
         _nlp_load_attempted = True
+        model_name = os.getenv("SPACY_MODEL", "en_core_web_sm").strip() or "en_core_web_sm"
         try:
             import spacy
 
-            _nlp_instance = spacy.load("en_core_web_sm")
-            logger.info("Loaded spaCy model 'en_core_web_sm'.")
+            _nlp_instance = spacy.load(model_name)
+            logger.info("Loaded spaCy model '%s'.", model_name)
         except Exception as exc:
+            _nlp_error = type(exc).__name__
             logger.warning(
-                "spaCy model 'en_core_web_sm' unavailable (%s). Using regex/NLP fallback.",
-                type(exc).__name__,
+                "spaCy model '%s' unavailable (%s). Using regex/NLP fallback.",
+                model_name,
+                _nlp_error,
             )
             _nlp_instance = None
     return _nlp_instance
@@ -56,18 +61,62 @@ def get_nlp():
 
 def get_nlp_status() -> dict[str, Any]:
     """Return current NLP runtime availability for diagnostics and API transparency."""
+    global _nlp_load_attempted
     nlp = get_nlp()
     if nlp is not None:
         return {
             "spacy_available": True,
             "model": nlp.meta.get("name", "en_core_web_sm"),
             "version": nlp.meta.get("version", "unknown"),
+            "status": "ready",
+            "load_attempted": True,
         }
+    try:
+        import importlib.util
+
+        package_installed = importlib.util.find_spec("spacy") is not None
+    except (ImportError, ValueError):
+        package_installed = False
     return {
         "spacy_available": False,
-        "model": None,
+        "model": os.getenv("SPACY_MODEL", "en_core_web_sm"),
         "version": None,
+        "package_installed": package_installed,
+        "status": "model_load_failed" if _nlp_error else ("unavailable" if not package_installed else "model_missing"),
+        "load_attempted": _nlp_load_attempted,
     }
+
+
+def extract_resume_entities(text: str) -> dict[str, list[str]]:
+    """Return conservative spaCy entity labels used for resume context.
+
+    Existing section and date rules remain authoritative. These entities are
+    supplemental signals and are empty when spaCy or its model is unavailable.
+    """
+    empty = {"organizations": [], "dates": [], "locations": []}
+    if not text or not text.strip():
+        return empty
+    nlp = get_nlp()
+    if nlp is None:
+        return empty
+    try:
+        doc = nlp(text[:100_000])
+    except Exception as exc:
+        logger.warning("spaCy entity extraction failed (%s).", type(exc).__name__)
+        return empty
+
+    buckets = {"organizations": set(), "dates": set(), "locations": set()}
+    for entity in doc.ents:
+        value = re.sub(r"\s+", " ", entity.text).strip()[:160]
+        if not value:
+            continue
+        if entity.label_ == "ORG":
+            buckets["organizations"].add(value)
+        elif entity.label_ == "DATE":
+            buckets["dates"].add(value)
+        elif entity.label_ in {"GPE", "LOC"}:
+            buckets["locations"].add(value)
+    return {key: sorted(values, key=str.casefold)[:50] for key, values in buckets.items()}
 
 
 def clean_raw_text(text: str) -> str:

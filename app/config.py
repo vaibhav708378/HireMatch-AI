@@ -104,9 +104,25 @@ class Settings:
     enable_sentence_transformers: bool = False
     sentence_transformer_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
+    enable_cross_encoder: bool = False
+    cross_encoder_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    cross_encoder_top_k: int = 20
+    cross_encoder_blend_weight: float = 0.30
+
+    enable_ocr: bool = False
+    ocr_language: str = "en"
+    ocr_max_pages: int = 5
+
+    enable_lightgbm_ranker: bool = False
+    lightgbm_model_path: str = ""
+    lightgbm_min_validated_rows: int = 200
+
+    spacy_model: str = "en_core_web_sm"
+
     llm_provider: str = ""
     llm_api_key: str = ""
     llm_model: str = ""
+    llm_timeout_seconds: float = 15.0
 
     smtp_host: str = ""
     smtp_port: int = 587
@@ -186,9 +202,25 @@ def load_settings() -> Settings:
         sentence_transformer_model=os.getenv(
             "SENTENCE_TRANSFORMER_MODEL", "sentence-transformers/all-MiniLM-L6-v2"
         ).strip(),
+        enable_cross_encoder=_parse_bool(os.getenv("ENABLE_CROSS_ENCODER"), False),
+        cross_encoder_model=os.getenv(
+            "CROSS_ENCODER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        ).strip(),
+        cross_encoder_top_k=max(1, min(100, _parse_int(os.getenv("CROSS_ENCODER_TOP_K"), 20))),
+        cross_encoder_blend_weight=max(
+            0.0, min(1.0, _parse_float(os.getenv("CROSS_ENCODER_BLEND_WEIGHT"), 0.30))
+        ),
+        enable_ocr=_parse_bool(os.getenv("ENABLE_OCR"), False),
+        ocr_language=os.getenv("OCR_LANGUAGE", "en").strip() or "en",
+        ocr_max_pages=max(1, min(20, _parse_int(os.getenv("OCR_MAX_PAGES"), 5))),
+        enable_lightgbm_ranker=_parse_bool(os.getenv("ENABLE_LIGHTGBM_RANKER"), False),
+        lightgbm_model_path=os.getenv("LIGHTGBM_MODEL_PATH", "").strip(),
+        lightgbm_min_validated_rows=max(1, _parse_int(os.getenv("LIGHTGBM_MIN_VALIDATED_ROWS"), 200)),
+        spacy_model=os.getenv("SPACY_MODEL", "en_core_web_sm").strip() or "en_core_web_sm",
         llm_provider=os.getenv("LLM_PROVIDER", "").strip().lower(),
         llm_api_key=os.getenv("LLM_API_KEY", "").strip(),
         llm_model=os.getenv("LLM_MODEL", "").strip(),
+        llm_timeout_seconds=max(1.0, min(60.0, _parse_float(os.getenv("LLM_TIMEOUT_SECONDS"), 15.0))),
         smtp_host=os.getenv("SMTP_HOST", "").strip(),
         smtp_port=_parse_int(os.getenv("SMTP_PORT"), 587),
         smtp_username=os.getenv("SMTP_USERNAME", "").strip(),
