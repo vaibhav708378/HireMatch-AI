@@ -152,7 +152,24 @@ def get_interview_generation_mode(llm_provider: str, llm_api_key: str) -> str:
     return f"llm:{llm_provider}" if llm_provider and llm_api_key else "role and skill driven question templates"
 
 
-def evaluate_interview_answer(answer: str, question: dict[str, Any]) -> dict[str, Any]:
+def _parse_json_response(text: str) -> Any:
+    cleaned = text.strip()
+    if cleaned.startswith("```json"):
+        cleaned = cleaned[7:]
+    elif cleaned.startswith("```"):
+        cleaned = cleaned[3:]
+    if cleaned.endswith("```"):
+        cleaned = cleaned[:-3]
+    return json.loads(cleaned.strip())
+
+
+def evaluate_interview_answer(
+    answer: str,
+    question: dict[str, Any],
+    llm_provider: str = "",
+    llm_api_key: str = "",
+    llm_model: str = "",
+) -> dict[str, Any]:
     """Give explainable feedback using topical coverage and answer structure."""
     words = re.findall(r"[A-Za-z][A-Za-z'-]+", answer.lower())
     guidance = question.get("answer_guidance", "")
@@ -171,4 +188,123 @@ def evaluate_interview_answer(answer: str, question: dict[str, Any]) -> dict[str
         suggestions.append("Consider addressing these areas where relevant: " + ", ".join(missing[:4]) + ".")
     if not suggestions:
         suggestions.append("Your answer covers the main guidance areas. Add a concrete, verifiable example if you have one.")
-    return {"score": score, "covered_topics": covered, "suggestions": suggestions, "word_count": len(words), "method": "topic coverage, structure, and answer length; no hiring decision"}
+    feedback = {"score": score, "covered_topics": covered, "suggestions": suggestions, "word_count": len(words), "method": "topic coverage, structure, and answer length; no hiring decision", "generation_mode": "rubric_template"}
+    if not (llm_provider and llm_api_key):
+        return feedback
+
+    prompt = (
+        "Return one JSON object with numeric score from 0 to 100, covered_topics as a short string array, "
+        "and suggestions as a short string array. Coach only the answer's relevance, clarity, structure, and evidence. "
+        "Do not claim that the candidate has experience or qualifications not stated in their answer. "
+        "This is practice feedback, never a hiring decision.\n"
+        f"Question: {question.get('question', '')[:1200]}\n"
+        f"Answer guidance: {question.get('answer_guidance', '')[:1200]}\n"
+        f"Candidate answer: {answer[:5000]}"
+    )
+    generated = _call_external_llm(
+        prompt,
+        llm_provider,
+        llm_api_key,
+        llm_model,
+        system_prompt="Give specific, respectful interview practice coaching grounded in the supplied question and answer. Return valid JSON only.",
+        max_tokens=500,
+    )
+    if generated:
+        try:
+            data = _parse_json_response(generated)
+            llm_score = float(data["score"])
+            llm_topics = data.get("covered_topics", [])
+            llm_suggestions = data.get("suggestions", [])
+            if not isinstance(llm_topics, list) or not isinstance(llm_suggestions, list) or not 0 <= llm_score <= 100:
+                raise ValueError("Invalid feedback shape")
+            feedback.update(
+                {
+                    "score": round(llm_score, 1),
+                    "covered_topics": [str(item)[:100] for item in llm_topics[:8] if str(item).strip()],
+                    "suggestions": [str(item)[:300] for item in llm_suggestions[:4] if str(item).strip()],
+                    "method": "LLM-generated coaching from the supplied answer; no hiring decision",
+                    "generation_mode": f"llm:{llm_provider}",
+                }
+            )
+        except (json.JSONDecodeError, TypeError, ValueError, KeyError):
+            pass
+    return feedback
+
+
+def generate_compatibility_explanation(
+    match: dict[str, Any],
+    job_title: str,
+    llm_provider: str = "",
+    llm_api_key: str = "",
+    llm_model: str = "",
+) -> dict[str, str]:
+    """Explain existing compatibility evidence without adding candidate claims."""
+    evidence = {
+        "overall_score": match.get("overall_match_score"),
+        "matched_skills": match.get("matched_skills", []),
+        "missing_skills": match.get("missing_skills", []),
+        "related_skills": match.get("related_skills", []),
+        "semantic": match.get("semantic_analysis", {}).get("explanation", ""),
+        "experience": match.get("experience_analysis", {}).get("explanation", ""),
+        "education": match.get("education_analysis", {}).get("explanation", ""),
+        "score_contributions": match.get("score_contributions", {}),
+    }
+    if llm_provider and llm_api_key:
+        prompt = (
+            f"Explain this compatibility analysis for {job_title}. Use only this evidence, clearly mention strengths and gaps, "
+            "and say that the score is decision support rather than a hiring probability. Do not infer candidate traits, "
+            "qualifications, or hiring outcomes. Keep the explanation under 130 words.\n"
+            f"Evidence: {evidence}"
+        )
+        generated = _call_external_llm(
+            prompt,
+            llm_provider,
+            llm_api_key,
+            llm_model,
+            system_prompt="Explain the provided structured matching evidence accurately. Do not add facts or make a hiring recommendation.",
+            max_tokens=220,
+        )
+        if generated:
+            return {"explanation": generated[:2000], "generation_mode": f"llm:{llm_provider}", "notice": "Review the source resume and evidence. This is decision support, not a hiring probability."}
+
+    direct = ", ".join(evidence["matched_skills"][:6]) or "no exact required-skill matches were detected"
+    missing = ", ".join(evidence["missing_skills"][:6]) or "no required-skill gaps were detected"
+    explanation = (
+        f"For {job_title}, the matcher found {direct}. Potential gaps are {missing}. "
+        f"{evidence['experience']} {evidence['education']}"
+    ).strip()
+    return {"explanation": explanation[:2000], "generation_mode": "evidence_template", "notice": "This is decision support, not a hiring probability."}
+
+
+def personalize_career_roadmap(
+    roadmap: dict[str, Any],
+    llm_provider: str = "",
+    llm_api_key: str = "",
+    llm_model: str = "",
+) -> dict[str, Any]:
+    """Add optional, bounded study sequencing advice to the factual roadmap."""
+    result = dict(roadmap)
+    result["personalized_guidance"] = (
+        "Start with one required skill, build a small practical example, and only describe completed work accurately."
+    )
+    result["generation_mode"] = "evidence_template"
+    if not (llm_provider and llm_api_key):
+        return result
+    prompt = (
+        "Write one concise, practical study-planning paragraph based only on this existing roadmap. "
+        "Do not claim the candidate has any experience, create achievements, or add skills that are not listed. "
+        "Keep the recommendation focused on learning and verifiable project work.\n"
+        f"Roadmap: {roadmap}"
+    )
+    generated = _call_external_llm(
+        prompt,
+        llm_provider,
+        llm_api_key,
+        llm_model,
+        system_prompt="Personalize a learning plan using only the supplied roadmap. Do not invent candidate facts.",
+        max_tokens=180,
+    )
+    if generated:
+        result["personalized_guidance"] = generated[:1200]
+        result["generation_mode"] = f"llm:{llm_provider}"
+    return result

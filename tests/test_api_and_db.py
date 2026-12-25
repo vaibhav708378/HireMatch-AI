@@ -165,6 +165,8 @@ def test_full_resume_job_match_gap_improve_tracker_and_dashboard(client):
     analysis = m_res.json()["analysis"]
     analysis_id = analysis["id"]
     assert 0 < analysis["overall_match_score"] < 100
+    assert analysis["compatibility_explanation"]["explanation"]
+    assert "decision support" in analysis["compatibility_explanation"]["notice"].lower()
     assert "FastAPI" in analysis["matched_skills"]
     assert "Docker" in analysis["missing_skills"]
     assert "resume_text" not in analysis  # No duplicate full resume text stored

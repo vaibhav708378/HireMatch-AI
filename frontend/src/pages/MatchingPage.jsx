@@ -451,6 +451,14 @@ export default function MatchingPage() {
                 </div>
               )}
 
+              {result.compatibility_explanation?.explanation && (
+                <div className="card mt-3" style={{ padding: 14 }}>
+                  <strong className="text-sm">Compatibility explanation</strong>
+                  <p className="text-sm mt-2">{result.compatibility_explanation.explanation}</p>
+                  <p className="text-xs text-muted mt-1">{result.compatibility_explanation.notice}</p>
+                </div>
+              )}
+
               <div className="alert alert-info mt-4 text-xs">
                 <Info size={15} style={{ flexShrink: 0, marginTop: 2 }} />
                 <span>{result.disclaimer}</span>

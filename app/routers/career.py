@@ -82,7 +82,14 @@ def answer_interview_question(session_id: str, payload: InterviewAnswerRequest, 
     question = next((q for q in session.get("questions", []) if q.get("id") == payload.question_id), None)
     if not question:
         raise HTTPException(status_code=404, detail="Question not found in this session.")
-    feedback = evaluate_interview_answer(payload.answer, question)
+    settings = get_settings()
+    feedback = evaluate_interview_answer(
+        payload.answer,
+        question,
+        llm_provider=settings.llm_provider,
+        llm_api_key=settings.llm_api_key,
+        llm_model=settings.llm_model,
+    )
     entry = {"question_id": payload.question_id, "answer": payload.answer.strip(), "feedback": feedback, "created_at": datetime.now(timezone.utc).isoformat()}
     db["interview_sessions"].update_one({"_id": oid, "user_id": current_user["id"]}, {"$push": {"answers": entry}, "$set": {"updated_at": datetime.now(timezone.utc)}})
     return {"feedback": feedback}

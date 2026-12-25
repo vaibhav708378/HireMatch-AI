@@ -451,6 +451,12 @@ def parse_resume_text(text: str, filename: str | None = None) -> dict[str, Any]:
     links = extract_links(cleaned)
     candidate_name = extract_candidate_name(cleaned)
     entities = extract_resume_entities(cleaned)
+    nlp = get_nlp()
+    nlp_model_version = (
+        f"{nlp.meta.get('name', 'en_core_web_sm')}:{nlp.meta.get('version', 'unknown')}"
+        if nlp is not None
+        else None
+    )
 
     skill_info = extract_skills_detailed(cleaned)
     cat_disp = skill_info["categorized_display"]
@@ -505,6 +511,7 @@ def parse_resume_text(text: str, filename: str | None = None) -> dict[str, Any]:
         "work_experience": experience_entries,
         "experience_info": exp_summary,
         "entities": entities,
+        "model_versions": {"spacy": nlp_model_version},
         "internships": internship_entries,
         "projects": project_entries,
         "certifications": certification_entries,

@@ -8,10 +8,12 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.database import Database
 
+from app.config import get_settings
 from app.database import get_db, parse_object_id
 from app.security import get_current_user, require_candidate_user
 from src.skill_extractor import RECRUITMENT_SKILL_CATEGORIES, get_display_name, get_skill_taxonomy
 from src.skill_gap_analyzer import build_career_roadmap, build_skill_gap_report
+from src.career_assistant import personalize_career_roadmap
 
 router = APIRouter(prefix="/skills", tags=["Skills"], dependencies=[Depends(require_candidate_user)])
 
@@ -120,4 +122,12 @@ def get_career_roadmap(
         missing_preferred_skills=analysis.get("missing_preferred_skills", []),
         job_title=analysis.get("job_title", "target role"),
     )
-    return {"analysis_id": analysis_id, "roadmap": build_career_roadmap(gap_report)}
+    settings = get_settings()
+    roadmap = build_career_roadmap(gap_report)
+    roadmap = personalize_career_roadmap(
+        roadmap,
+        llm_provider=settings.llm_provider,
+        llm_api_key=settings.llm_api_key,
+        llm_model=settings.llm_model,
+    )
+    return {"analysis_id": analysis_id, "roadmap": roadmap}

@@ -44,7 +44,7 @@ Authorization: Bearer <access_token>
 ## Matching (`/matching`)
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| POST | `/matching/analyze` | Bearer | Match `resume_id` vs `job_id` or inline `job_description` |
+| POST | `/matching/analyze` | Bearer | Match `resume_id` vs `job_id` or inline `job_description`; include an evidence-grounded compatibility explanation |
 | POST | `/matching/compare` | Candidate | Compare one resume against 2–5 job descriptions |
 | GET | `/matching/history` | Bearer | Paginated past analyses |
 | GET | `/matching/{analysis_id}` | Bearer | Full explainable match record |
@@ -60,7 +60,7 @@ Matching responses include weighted score contributions, exact matched and missi
 | GET | `/skills/taxonomy` | Bearer | Current skill categories & display names |
 | GET | `/skills/extracted` | Bearer | Aggregated skills across user's resumes (`?resume_id=` optional) |
 | GET | `/skills/gap/{analysis_id}` | Bearer | Matched, missing, transferable skills + action steps |
-| GET | `/skills/roadmap/{analysis_id}` | Bearer | Three phase, evidence-based learning roadmap |
+| GET | `/skills/roadmap/{analysis_id}` | Bearer | Three phase, evidence-based learning roadmap with optional LLM study guidance |
 
 ## Resume Improvement (`/resume`)
 | Method | Endpoint | Auth | Description |
@@ -115,7 +115,7 @@ Matching responses include weighted score contributions, exact matched and missi
 |---|---|---|---|
 | POST | `/career/cover-letter` | Candidate | Draft a factual role-specific cover letter, with optional LLM support |
 | POST | `/career/interviews` | Candidate | Create role, difficulty, and type-specific practice questions |
-| POST | `/career/interviews/{session_id}/answer` | Candidate | Save an answer and receive explainable practice feedback |
+| POST | `/career/interviews/{session_id}/answer` | Candidate | Save an answer and receive validated LLM coaching when configured, with rubric fallback |
 | GET | `/career/interviews` | Candidate | List private interview sessions |
 | GET | `/career/interviews/analytics` | Candidate | View private practice score and question category analytics |
 

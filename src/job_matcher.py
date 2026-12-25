@@ -601,6 +601,14 @@ def compute_detailed_match(
         band = "Low Alignment"
 
     return {
+        "model_versions": {
+            "semantic_engine": semantic_result["engine_used"],
+            "sentence_transformer": (
+                sentence_transformer_model
+                if str(semantic_result["engine_used"]).startswith("sentence_transformers:")
+                else None
+            ),
+        },
         "overall_match_score": overall_score,
         "alignment_band": band,
         "skill_match_percentage": skill_result["required_skill_coverage"],

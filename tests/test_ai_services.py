@@ -9,6 +9,7 @@ from src import learning_to_rank_service, ocr_service, reranking_service
 from src.job_matcher import compute_semantic_similarity
 from src.llm_service import generate_text
 from src.resume_parser import extract_pdf_text, parse_resume_text
+from src.career_assistant import evaluate_interview_answer, personalize_career_roadmap
 from src.text_preprocessing import extract_resume_entities
 from tests.conftest import build_minimal_pdf
 
@@ -113,6 +114,34 @@ def test_llm_service_rejects_unconfigured_provider_without_network():
         raise AssertionError("should not call provider")
 
     assert generate_text("Prompt", "unknown", "key", post=unexpected_post) is None
+
+
+def test_interview_feedback_validates_mocked_llm_shape(monkeypatch):
+    monkeypatch.setattr(
+        "src.career_assistant._call_external_llm",
+        lambda *args, **kwargs: '{"score": 81, "covered_topics": ["testing"], "suggestions": ["Explain one edge case."]}',
+    )
+    result = evaluate_interview_answer(
+        "I would test normal cases and edge cases with a clear plan.",
+        {"question": "How do you test?", "answer_guidance": "testing, edge cases"},
+        llm_provider="openai",
+        llm_api_key="mock-key",
+    )
+    assert result["score"] == 81
+    assert result["generation_mode"] == "llm:openai"
+    assert "no hiring decision" in result["method"]
+
+
+def test_roadmap_llm_failure_keeps_factual_template(monkeypatch):
+    monkeypatch.setattr("src.career_assistant._call_external_llm", lambda *args, **kwargs: None)
+    roadmap = personalize_career_roadmap(
+        {"focus_skills": ["Docker"], "phases": []},
+        llm_provider="gemini",
+        llm_api_key="mock-key",
+    )
+    assert roadmap["focus_skills"] == ["Docker"]
+    assert roadmap["generation_mode"] == "evidence_template"
+    assert "completed work accurately" in roadmap["personalized_guidance"]
 
 
 def test_ocr_runs_only_when_text_extractors_return_empty(tmp_path: Path, monkeypatch):

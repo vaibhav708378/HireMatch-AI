@@ -16,6 +16,7 @@ from app.schemas.models import CompareJobsRequest, MatchAnalyzeRequest
 from app.security import get_current_user, require_candidate_user
 from src.job_analyzer import analyze_job_description
 from src.job_matcher import compute_detailed_match
+from src.career_assistant import generate_compatibility_explanation
 from src.report_generator import generate_match_report_markdown, generate_match_report_pdf
 
 router = APIRouter(prefix="/matching", tags=["Matching"], dependencies=[Depends(require_candidate_user)])
@@ -138,6 +139,13 @@ def run_match_analysis(
         weights=weights_dict,
         enable_sentence_transformers=settings.enable_sentence_transformers,
         sentence_transformer_model=settings.sentence_transformer_model,
+    )
+    match_result["compatibility_explanation"] = generate_compatibility_explanation(
+        match_result,
+        job_title=job_doc.get("job_title", "Target Role"),
+        llm_provider=settings.llm_provider,
+        llm_api_key=settings.llm_api_key,
+        llm_model=settings.llm_model,
     )
 
     now = datetime.now(timezone.utc)
