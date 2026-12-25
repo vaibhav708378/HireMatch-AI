@@ -9,13 +9,14 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi.responses import FileResponse
 from pymongo import DESCENDING
 from pymongo.database import Database
 
 from app.config import get_settings
 from app.database import get_db, parse_object_id, serialize_doc
 from app.schemas.models import RecruiterJobCreateRequest, RecruiterJobUpdateRequest, RecruiterProfileUpdateRequest
-from app.security import get_current_user, require_role
+from app.security import get_current_user, require_role, validate_safe_upload_path
 from src.job_analyzer import analyze_job_description
 from src.job_matcher import compute_detailed_match
 from src.reranking_service import rerank_top_candidates
@@ -188,6 +189,55 @@ def rank_job_candidates(job_id: str, status_filter: str = Query(default="", alia
         else "explainable compatibility score (0–100; not a hiring probability)"
     )
     return {"job": {"id": str(job["_id"]), "job_title": job["job_title"], "company": job["company"]}, "candidates": ranked, "total": len(ranked), "reranking": reranker_status, "learning_to_rank": learning_status, "score_label": score_label, "decision_support_notice": "Ranking is explainable decision support only; it must not replace human review."}
+
+
+@router.get("/jobs/{job_id}/candidates/{application_id}/resume")
+def review_candidate_resume(
+    job_id: str,
+    application_id: str,
+    current_user: dict[str, Any] = Depends(get_current_user),
+    db: Database = Depends(get_db),
+) -> FileResponse:
+    """Stream the source resume only to the recruiter owning this job application."""
+    require_role(current_user, "recruiter")
+    _owned_job(job_id, current_user["id"], db)
+    try:
+        application_oid = parse_object_id(application_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid application_id.") from exc
+    application = db["applications"].find_one(
+        {
+            "_id": application_oid,
+            "recruiter_id": current_user["id"],
+            "recruiter_job_id": job_id,
+        }
+    )
+    if not application:
+        raise HTTPException(status_code=404, detail="Candidate application not found.")
+    try:
+        resume_oid = parse_object_id(application.get("resume_id", ""))
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="Candidate resume not found.") from exc
+    resume = db["resumes"].find_one(
+        {"_id": resume_oid, "user_id": application.get("user_id")},
+        {"stored_filename": 1, "filename": 1, "file_extension": 1},
+    )
+    if not resume or not resume.get("stored_filename"):
+        raise HTTPException(status_code=404, detail="Candidate resume file is unavailable.")
+    path = validate_safe_upload_path(get_settings().upload_dir, resume["stored_filename"])
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="Candidate resume file is unavailable.")
+    media_type = {
+        ".pdf": "application/pdf",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".txt": "text/plain; charset=utf-8",
+    }.get(resume.get("file_extension", ""), "application/octet-stream")
+    return FileResponse(
+        path=path,
+        filename=resume.get("filename") or "resume",
+        media_type=media_type,
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.post("/jobs/{job_id}/screen", status_code=status.HTTP_201_CREATED)

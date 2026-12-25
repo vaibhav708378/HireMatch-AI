@@ -56,7 +56,7 @@ After the FastAPI service is deployed, copy its public origin into `VITE_API_URL
 | `/recruiter` | Recruiter dashboard and job management |
 | `/recruiter/jobs` | Explainable applicant ranking, optional top-20 reranking, and bulk resume screening |
 
-Recruiter compatibility scores are decision-support indices, never hiring probabilities. The UI shows matched and missing skills and experience evidence; reviewers can inspect each candidate resume through the authenticated resume workflow.
+Recruiter compatibility scores are decision-support indices, never hiring probabilities. The UI shows matched and missing skills, experience evidence, and a Resume action that streams the source file only to the recruiter who owns the posting.
 
 ## 6. Testing & Production Build
 

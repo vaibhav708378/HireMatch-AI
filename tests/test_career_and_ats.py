@@ -180,6 +180,19 @@ def test_recruiter_marketplace_application_and_candidate_ranking_flow(client):
     assert ranked.status_code == 200, ranked.text
     assert ranked.json()["total"] == 1
     assert ranked.json()["candidates"][0]["candidate_email"] == "candidate-flow@example.com"
+    application_id = applied.json()["application"]["id"]
+    source_resume = client.get(
+        f"/recruiter/jobs/{job_id}/candidates/{application_id}/resume",
+        headers=recruiter_headers,
+    )
+    assert source_resume.status_code == 200
+    assert source_resume.headers["cache-control"] == "private, no-store"
+    assert source_resume.headers["content-type"].startswith("text/plain")
+    assert b"Backend developer building reliable API services." in source_resume.content
+    assert client.get(
+        f"/recruiter/jobs/{job_id}/candidates/{application_id}/resume",
+        headers=candidate_headers,
+    ).status_code == 403
 
     bulk = client.post(f"/recruiter/jobs/{job_id}/screen", headers=recruiter_headers, files=[
         ("files", ("bulk-resume.txt", resume_text.encode(), "text/plain")),

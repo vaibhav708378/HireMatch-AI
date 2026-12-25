@@ -105,6 +105,7 @@ Matching responses include weighted score contributions, exact matched and missi
 | POST / GET | `/recruiter/jobs` | Recruiter | Create and list owned job postings |
 | PUT / DELETE | `/recruiter/jobs/{job_id}` | Recruiter | Update or close an owned posting |
 | GET | `/recruiter/jobs/{job_id}/candidates` | Recruiter | Explainable applicant ranking; optional Cross-Encoder reranks the existing top 20 candidates |
+| GET | `/recruiter/jobs/{job_id}/candidates/{application_id}/resume` | Recruiter | Stream the source resume for an application to a job owned by this recruiter |
 | POST | `/recruiter/jobs/{job_id}/screen` | Recruiter | Parse and screen up to 20 PDF, DOCX, or TXT resumes, with the same optional ranking services |
 | GET | `/recruiter/jobs/{job_id}/screenings` | Recruiter | Retrieve saved bulk screening results |
 | PATCH | `/recruiter/applications/{application_id}/status` | Recruiter | Update status for an application to the recruiter’s own job |

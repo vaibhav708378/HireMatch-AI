@@ -27,6 +27,10 @@ def test_health_and_openapi(client):
     body = res.json()
     assert body["database_connected"] is True
     assert body["database_name"] == "hirematch_ai_test"
+    assert body["backend_status"] == "healthy"
+    assert {"spacy_available", "status"}.issubset(body["nlp"])
+    assert {"sentence_transformers", "cross_encoder", "llm", "ocr", "lightgbm_ranker"}.issubset(body["features"])
+    assert "api_key" not in str(body).lower()
 
     spec = client.get("/openapi.json").json()
     assert "/auth/register" in spec["paths"]

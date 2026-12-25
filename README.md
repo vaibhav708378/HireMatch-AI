@@ -21,6 +21,7 @@ An explainable recruitment and career platform for candidates and recruiters. Ca
 - Register and sign in as a recruiter, manage company details, and view posting and application analytics.
 - Create, edit, publish, and close job postings.
 - Review applications to jobs owned by the recruiter. Candidate ranking uses resume text, skill coverage, experience, and education and includes an explanation.
+- Open the original resume from a candidate row through an ownership-checked, private recruiter endpoint.
 - Optionally rerank the existing top 20 candidates with a CPU Cross-Encoder. The normalized relevance index and combined compatibility score are explicitly not probabilities.
 - Bulk screen up to 20 PDF, DOCX, or TXT resumes against an owned job. Files are validated, parsed, scored, and then removed from upload storage; saved screening results are scoped to that recruiter and job.
 - Update applicant statuses and export applicant details as CSV.
