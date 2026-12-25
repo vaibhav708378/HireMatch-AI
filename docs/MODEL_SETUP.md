@@ -100,6 +100,7 @@ The configured model path must have an adjacent file named `<model path>.metadat
 
 ```json
 {
+  "model_version": "<your model release id>",
   "validation_passed": true,
   "data_reviewed": true,
   "uses_protected_attributes": false,

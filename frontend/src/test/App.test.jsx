@@ -149,7 +149,9 @@ describe('HireMatch-AI Frontend', () => {
 
     renderAt('/dashboard');
 
-    expect(await screen.findByText('74.5%')).toBeInTheDocument();
+    // The authenticated route and dashboard are lazy loaded; allow both imports
+    // and their mocked API request to resolve before asserting dashboard data.
+    expect(await screen.findByText('74.5%', {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText('Python AI Engineer')).toBeInTheDocument();
     expect(screen.getByText(/Docker/)).toBeInTheDocument();
   });

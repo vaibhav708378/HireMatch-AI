@@ -34,7 +34,7 @@ Recruiter rankings are decision support for human review. They do not use demogr
 - Matching uses configurable skill, text-semantic, experience, and education components. Related skill ontology is reported separately so it is not counted in both skill and semantic subscores.
 - Sentence Transformers `sentence-transformers/all-MiniLM-L6-v2` loads lazily on CPU when enabled. If its package or model is unavailable, matching falls back to TF-IDF and keyword overlap.
 - Cross-Encoder `cross-encoder/ms-marco-MiniLM-L-6-v2` is optional and disabled by default. It reranks only the baseline shortlist, blends a normalized relevance index with the explainable score, and falls back to baseline ranking when unavailable.
-- A centralized backend LLM service supports Gemini and OpenAI for summaries, resume improvement, cover letters, and interview questions. It uses bounded timeouts and factual template fallbacks.
+- A centralized backend LLM service supports Gemini and OpenAI for summaries, resume improvement, cover letters, interview questions and answer coaching, career roadmap guidance, and match explanations. It uses bounded timeouts and factual template fallbacks.
 - Optional PaddleOCR supports scanned PDFs; optional LightGBM inference requires a validated artifact and metadata sidecar. Neither dependency is installed in the default Render build.
 - Cover letter and summary generation must be reviewed by the user. The service prompt prohibits invented qualifications, dates, achievements, and experience.
 - ATS compatibility is a heuristic. It is not a score from a specific ATS vendor.

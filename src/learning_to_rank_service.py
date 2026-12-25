@@ -39,6 +39,8 @@ def _validate_metadata(metadata: dict[str, Any] | None, minimum_rows: int) -> bo
         and metadata.get("data_reviewed") is True
         and metadata.get("uses_protected_attributes") is False
         and metadata.get("feature_names") == FEATURE_NAMES
+        and isinstance(metadata.get("model_version"), str)
+        and bool(metadata["model_version"].strip())
         and isinstance(metadata.get("validated_training_rows"), int)
         and metadata["validated_training_rows"] >= minimum_rows
     )
@@ -75,7 +77,8 @@ def _get_booster(model_path: str, minimum_rows: int) -> Any:
 def get_ranker_status(configured: bool, model_path: str, minimum_rows: int = 200) -> dict[str, Any]:
     installed = importlib.util.find_spec("lightgbm") is not None
     loaded = _booster is not None and _loaded_path == model_path
-    metadata_valid = _validate_metadata(_metadata_for(model_path), minimum_rows)
+    metadata = _metadata_for(model_path)
+    metadata_valid = _validate_metadata(metadata, minimum_rows)
     if not configured:
         state = "disabled"
     elif loaded:
@@ -90,7 +93,13 @@ def get_ranker_status(configured: bool, model_path: str, minimum_rows: int = 200
         state = "dependency_missing"
     else:
         state = "configured_not_loaded"
-    return {"configured": configured, "package_installed": installed, "model_loaded": loaded, "status": state}
+    return {
+        "configured": configured,
+        "package_installed": installed,
+        "model_loaded": loaded,
+        "status": state,
+        "model_version": metadata.get("model_version") if metadata_valid and metadata else None,
+    }
 
 
 def apply_learning_to_ranker(
@@ -141,6 +150,7 @@ def apply_learning_to_ranker(
     return rows, {
         "applied": True,
         "status": "ready",
+        "model_version": (_metadata_for(model_path) or {}).get("model_version"),
         "reranked_count": len(rows),
         "score_label": "cohort-normalized learning-to-rank index (0–100; not a probability)",
     }

@@ -44,6 +44,14 @@ def _apply_candidate_rankers(
         model_path=settings.lightgbm_model_path,
         minimum_validated_rows=settings.lightgbm_min_validated_rows,
     )
+    for item in ranked:
+        model_versions = dict(item.get("model_versions") or {})
+        if reranker_status.get("applied"):
+            model_versions["cross_encoder"] = reranker_status.get("model")
+        if learning_status.get("applied"):
+            model_versions["lightgbm_ranker"] = learning_status.get("model_version")
+        if model_versions:
+            item["model_versions"] = model_versions
     ranked.sort(key=lambda item: float(item.get("ranking_score", item.get("match_score", 0)) or 0), reverse=True)
     for index, item in enumerate(ranked, 1):
         item["rank"] = index
@@ -169,7 +177,7 @@ def rank_job_candidates(job_id: str, status_filter: str = Query(default="", alia
             continue
         match = compute_detailed_match(resume, job, weights=settings.default_weights.as_percentages(), enable_sentence_transformers=settings.enable_sentence_transformers, sentence_transformer_model=settings.sentence_transformer_model)
         user = db["users"].find_one({"_id": parse_object_id(application["user_id"])}, {"full_name": 1, "email": 1})
-        ranked.append({"application_id": str(application["_id"]), "candidate_id": application["user_id"], "candidate_name": (user or {}).get("full_name") or resume.get("candidate_name") or "Candidate", "candidate_email": (user or {}).get("email", ""), "resume_id": application["resume_id"], "resume_filename": resume.get("filename", "Resume"), "applied_at": application.get("created_at"), "status": application.get("status", "Applied"), "match_score": match["overall_match_score"], "overall_match_score": match["overall_match_score"], "skill_alignment_score": match["skill_alignment_score"], "semantic_similarity_score": match["semantic_similarity_score"], "experience_alignment_score": match["experience_alignment_score"], "education_alignment_score": match["education_alignment_score"], "matched_skills": match["matched_skills"], "missing_skills": match["missing_skills"], "related_skills": match["related_skills"], "score_contributions": match["score_contributions"], "experience_analysis": match["experience_analysis"], "education_analysis": match["education_analysis"], "resume_text": resume.get("resume_text", ""), "explanation": "Ranked using job skill coverage, resume text similarity, experience, and education. Review the source resume and never use this score as an automatic rejection rule."})
+        ranked.append({"application_id": str(application["_id"]), "candidate_id": application["user_id"], "candidate_name": (user or {}).get("full_name") or resume.get("candidate_name") or "Candidate", "candidate_email": (user or {}).get("email", ""), "resume_id": application["resume_id"], "resume_filename": resume.get("filename", "Resume"), "applied_at": application.get("created_at"), "status": application.get("status", "Applied"), "match_score": match["overall_match_score"], "overall_match_score": match["overall_match_score"], "model_versions": match.get("model_versions", {}), "skill_alignment_score": match["skill_alignment_score"], "semantic_similarity_score": match["semantic_similarity_score"], "experience_alignment_score": match["experience_alignment_score"], "education_alignment_score": match["education_alignment_score"], "matched_skills": match["matched_skills"], "missing_skills": match["missing_skills"], "related_skills": match["related_skills"], "score_contributions": match["score_contributions"], "experience_analysis": match["experience_analysis"], "education_analysis": match["education_analysis"], "resume_text": resume.get("resume_text", ""), "explanation": "Ranked using job skill coverage, resume text similarity, experience, and education. Review the source resume and never use this score as an automatic rejection rule."})
     ranked, reranker_status, learning_status = _apply_candidate_rankers(job, ranked, settings)
     for item in ranked:
         if item.get("ranking_method") == "explainable_matcher":
@@ -217,6 +225,7 @@ async def bulk_screen_resumes(
                 "experience_info": resume.get("experience_info", {}),
                 "overall_match_score": match["overall_match_score"],
                 "match_score": match["overall_match_score"],
+                "model_versions": match.get("model_versions", {}),
                 "skill_alignment_score": match["skill_alignment_score"],
                 "semantic_similarity_score": match["semantic_similarity_score"],
                 "experience_alignment_score": match["experience_alignment_score"],

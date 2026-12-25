@@ -87,11 +87,18 @@ def extract_scanned_pdf_text(
                     try:
                         rows = engine.ocr(image, cls=True)
                     except TypeError:
-                        rows = engine.ocr(image)
+                        try:
+                            rows = engine.ocr(image)
+                        except (AttributeError, TypeError):
+                            rows = engine.predict(input=image)
+                    except AttributeError:
+                        rows = engine.predict(input=image)
                 else:
                     rows = engine.predict(input=image)
                 page_text: list[str] = []
-                if rows and isinstance(rows, list):
+                if rows and not isinstance(rows, list):
+                    rows = list(rows)
+                if rows:
                     for row in rows:
                         if not isinstance(row, dict) and hasattr(row, "json"):
                             row = row.json
