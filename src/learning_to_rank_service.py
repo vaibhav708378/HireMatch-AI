@@ -80,10 +80,10 @@ def get_ranker_status(configured: bool, model_path: str, minimum_rows: int = 200
         state = "disabled"
     elif loaded:
         state = "ready"
-    elif _load_failed and _loaded_path == model_path:
-        state = "model_load_failed"
     elif not model_path:
         state = "model_path_missing"
+    elif _load_failed and _loaded_path == model_path:
+        state = "model_load_failed"
     elif not metadata_valid:
         state = "validated_metadata_missing_or_insufficient"
     elif not installed:

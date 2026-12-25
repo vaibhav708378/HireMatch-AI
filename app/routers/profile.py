@@ -13,6 +13,10 @@ from app.database import get_db, parse_object_id, serialize_doc
 from app.schemas.models import ProfileUpdateRequest
 from app.security import get_current_user, require_candidate_user
 from src.job_matcher import get_sentence_transformer_status
+from src.reranking_service import get_reranker_status
+from src.ocr_service import get_ocr_status
+from src.learning_to_rank_service import get_ranker_status
+from src.text_preprocessing import get_nlp_status
 
 router = APIRouter(prefix="/profile", tags=["Profile & Settings"], dependencies=[Depends(require_candidate_user)])
 
@@ -55,6 +59,10 @@ def get_profile(
         settings.enable_sentence_transformers,
         settings.sentence_transformer_model,
     )
+    reranker_info = get_reranker_status(settings.enable_cross_encoder, settings.cross_encoder_model)
+    ocr_info = get_ocr_status(settings.enable_ocr, settings.ocr_language)
+    ranker_info = get_ranker_status(settings.enable_lightgbm_ranker, settings.lightgbm_model_path, settings.lightgbm_min_validated_rows)
+    nlp_info = get_nlp_status()
     return {
         "profile": serialize_doc(profile),
         "server_capabilities": {
@@ -64,6 +72,13 @@ def get_profile(
             "sentence_transformers_enabled": embedding_info["configured"] and embedding_info["package_installed"],
             "sentence_transformers_status": embedding_info["status"],
             "sentence_transformer_model_loaded": embedding_info["model_loaded"],
+            "spacy_status": nlp_info["status"],
+            "cross_encoder_enabled": reranker_info["configured"],
+            "cross_encoder_status": reranker_info["status"],
+            "ocr_enabled": ocr_info["configured"],
+            "ocr_status": ocr_info["status"],
+            "lightgbm_ranker_enabled": ranker_info["configured"],
+            "lightgbm_ranker_status": ranker_info["status"],
             "max_upload_size_mb": settings.max_upload_size_mb,
         },
     }

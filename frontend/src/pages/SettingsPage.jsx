@@ -152,6 +152,34 @@ export default function SettingsPage() {
                       : 'Disabled; matches use the local TF-IDF and skill-ontology engine.',
             },
             {
+              label: 'spaCy Resume Entities',
+              ok: capabilities.spacy_status === 'ready',
+              desc: capabilities.spacy_status === 'ready'
+                ? 'English NLP pipeline is loaded for supplemental person, organization, date, and location extraction.'
+                : `Optional parser unavailable (${capabilities.spacy_status || 'unknown'}); rule-based extraction remains active.`,
+            },
+            {
+              label: 'Cross-Encoder Candidate Reranking',
+              ok: capabilities.cross_encoder_status === 'ready',
+              desc: capabilities.cross_encoder_status === 'ready'
+                ? 'Reranks up to 20 shortlisted recruiter candidates; the relevance index is not a hiring probability.'
+                : `Optional and ${capabilities.cross_encoder_status || 'not configured'}; existing explainable ranking remains active.`,
+            },
+            {
+              label: 'Scanned Resume OCR',
+              ok: capabilities.ocr_status === 'ready',
+              desc: capabilities.ocr_status === 'ready'
+                ? 'PaddleOCR is ready and runs only when normal PDF extraction returns no text.'
+                : `Optional and ${capabilities.ocr_status || 'not configured'}; text-based PDF extraction remains active.`,
+            },
+            {
+              label: 'Validated Learning-to-Rank',
+              ok: capabilities.lightgbm_ranker_status === 'ready',
+              desc: capabilities.lightgbm_ranker_status === 'ready'
+                ? 'Validated LightGBM model is loaded. Scores are cohort-relative and require human review.'
+                : `Optional and ${capabilities.lightgbm_ranker_status || 'not configured'}; explainable ranking remains active.`,
+            },
+            {
               label: 'SMTP Forgot-Password Email',
               ok: capabilities.email_reset_configured,
               desc: capabilities.email_reset_configured
