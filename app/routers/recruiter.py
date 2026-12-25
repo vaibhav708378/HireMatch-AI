@@ -18,9 +18,38 @@ from app.schemas.models import RecruiterJobCreateRequest, RecruiterJobUpdateRequ
 from app.security import get_current_user, require_role
 from src.job_analyzer import analyze_job_description
 from src.job_matcher import compute_detailed_match
+from src.reranking_service import rerank_top_candidates
+from src.learning_to_rank_service import apply_learning_to_ranker
 from app.routers.resumes import _process_and_store_upload, _safe_delete_file
 
 router = APIRouter(prefix="/recruiter", tags=["Recruiter Workspace"])
+
+
+def _apply_candidate_rankers(
+    job: dict[str, Any],
+    candidates: list[dict[str, Any]],
+    settings: Any,
+) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, Any]]:
+    reranked, reranker_status = rerank_top_candidates(
+        str(job.get("job_description", "")),
+        candidates,
+        enabled=settings.enable_cross_encoder,
+        model_name=settings.cross_encoder_model,
+        top_k=settings.cross_encoder_top_k,
+        blend_weight=settings.cross_encoder_blend_weight,
+    )
+    ranked, learning_status = apply_learning_to_ranker(
+        reranked,
+        enabled=settings.enable_lightgbm_ranker,
+        model_path=settings.lightgbm_model_path,
+        minimum_validated_rows=settings.lightgbm_min_validated_rows,
+    )
+    ranked.sort(key=lambda item: float(item.get("ranking_score", item.get("match_score", 0)) or 0), reverse=True)
+    for index, item in enumerate(ranked, 1):
+        item["rank"] = index
+        item.pop("resume_text", None)
+        item.pop("_ranking_resume_text", None)
+    return ranked, reranker_status, learning_status
 
 
 def _owned_job(job_id: str, recruiter_id: str, db: Database) -> dict[str, Any]:
@@ -140,11 +169,17 @@ def rank_job_candidates(job_id: str, status_filter: str = Query(default="", alia
             continue
         match = compute_detailed_match(resume, job, weights=settings.default_weights.as_percentages(), enable_sentence_transformers=settings.enable_sentence_transformers, sentence_transformer_model=settings.sentence_transformer_model)
         user = db["users"].find_one({"_id": parse_object_id(application["user_id"])}, {"full_name": 1, "email": 1})
-        ranked.append({"application_id": str(application["_id"]), "candidate_id": application["user_id"], "candidate_name": (user or {}).get("full_name") or resume.get("candidate_name") or "Candidate", "candidate_email": (user or {}).get("email", ""), "resume_id": application["resume_id"], "resume_filename": resume.get("filename", "Resume"), "applied_at": application.get("created_at"), "status": application.get("status", "Applied"), "match_score": match["overall_match_score"], "matched_skills": match["matched_skills"], "missing_skills": match["missing_skills"], "experience_analysis": match["experience_analysis"], "education_analysis": match["education_analysis"], "explanation": "Ranked using job skill coverage, resume text similarity, experience, and education. Review the source resume and never use this score as an automatic rejection rule."})
-    ranked.sort(key=lambda item: item["match_score"], reverse=True)
-    for index, item in enumerate(ranked, 1):
-        item["rank"] = index
-    return {"job": {"id": str(job["_id"]), "job_title": job["job_title"], "company": job["company"]}, "candidates": ranked, "total": len(ranked), "decision_support_notice": "Ranking is explainable decision support only; it must not replace human review."}
+        ranked.append({"application_id": str(application["_id"]), "candidate_id": application["user_id"], "candidate_name": (user or {}).get("full_name") or resume.get("candidate_name") or "Candidate", "candidate_email": (user or {}).get("email", ""), "resume_id": application["resume_id"], "resume_filename": resume.get("filename", "Resume"), "applied_at": application.get("created_at"), "status": application.get("status", "Applied"), "match_score": match["overall_match_score"], "overall_match_score": match["overall_match_score"], "skill_alignment_score": match["skill_alignment_score"], "semantic_similarity_score": match["semantic_similarity_score"], "experience_alignment_score": match["experience_alignment_score"], "education_alignment_score": match["education_alignment_score"], "matched_skills": match["matched_skills"], "missing_skills": match["missing_skills"], "related_skills": match["related_skills"], "score_contributions": match["score_contributions"], "experience_analysis": match["experience_analysis"], "education_analysis": match["education_analysis"], "resume_text": resume.get("resume_text", ""), "explanation": "Ranked using job skill coverage, resume text similarity, experience, and education. Review the source resume and never use this score as an automatic rejection rule."})
+    ranked, reranker_status, learning_status = _apply_candidate_rankers(job, ranked, settings)
+    for item in ranked:
+        if item.get("ranking_method") == "explainable_matcher":
+            item["ranking_explanation"] = item["explanation"]
+    score_label = (
+        learning_status.get("score_label") if learning_status.get("applied")
+        else "combined compatibility score (0–100; not a hiring probability)" if reranker_status.get("applied")
+        else "explainable compatibility score (0–100; not a hiring probability)"
+    )
+    return {"job": {"id": str(job["_id"]), "job_title": job["job_title"], "company": job["company"]}, "candidates": ranked, "total": len(ranked), "reranking": reranker_status, "learning_to_rank": learning_status, "score_label": score_label, "decision_support_notice": "Ranking is explainable decision support only; it must not replace human review."}
 
 
 @router.post("/jobs/{job_id}/screen", status_code=status.HTTP_201_CREATED)
@@ -181,16 +216,22 @@ async def bulk_screen_resumes(
                 "education": resume.get("education", []),
                 "experience_info": resume.get("experience_info", {}),
                 "overall_match_score": match["overall_match_score"],
+                "match_score": match["overall_match_score"],
+                "skill_alignment_score": match["skill_alignment_score"],
+                "semantic_similarity_score": match["semantic_similarity_score"],
+                "experience_alignment_score": match["experience_alignment_score"],
+                "education_alignment_score": match["education_alignment_score"],
                 "matched_skills": match["matched_skills"],
                 "missing_skills": match["missing_skills"],
+                "related_skills": match["related_skills"],
+                "score_contributions": match["score_contributions"],
                 "experience_analysis": match["experience_analysis"],
                 "education_analysis": match["education_analysis"],
                 "ranking_explanation": "Weighted skill, text, experience, and education comparison; review the resume and use human judgment.",
+                "resume_text": resume.get("resume_text", ""),
                 "created_at": now,
             }
-            inserted = db["recruiter_screenings"].insert_one(screening)
-            screening["_id"] = inserted.inserted_id
-            results.append(serialize_doc(screening))
+            results.append(screening)
         except HTTPException as exc:
             errors.append({"filename": upload.filename or "resume", "detail": exc.detail})
         except Exception as exc:
@@ -200,10 +241,20 @@ async def bulk_screen_resumes(
             if stored_filename:
                 _safe_delete_file(stored_filename)
             await upload.close()
-    results.sort(key=lambda item: item["overall_match_score"], reverse=True)
-    for index, item in enumerate(results, 1):
-        item["rank"] = index
-    return {"job_id": job_id, "screened": results, "errors": errors, "decision_support_notice": "This ranking must not be used for automatic rejection and excludes demographic or protected-characteristic features."}
+    results, reranker_status, learning_status = _apply_candidate_rankers(job, results, settings)
+    serialized_results = []
+    for item in results:
+        item["overall_match_score"] = item.get("ranking_score", item["overall_match_score"])
+        item["ranking_explanation"] = item.get("ranking_explanation", item["ranking_explanation"])
+        inserted = db["recruiter_screenings"].insert_one(item)
+        item["_id"] = inserted.inserted_id
+        serialized_results.append(serialize_doc(item))
+    score_label = (
+        learning_status.get("score_label") if learning_status.get("applied")
+        else "combined compatibility score (0–100; not a hiring probability)" if reranker_status.get("applied")
+        else "explainable compatibility score (0–100; not a hiring probability)"
+    )
+    return {"job_id": job_id, "screened": serialized_results, "errors": errors, "reranking": reranker_status, "learning_to_rank": learning_status, "score_label": score_label, "decision_support_notice": "This ranking must not be used for automatic rejection and excludes demographic or protected-characteristic features."}
 
 
 @router.get("/jobs/{job_id}/screenings")

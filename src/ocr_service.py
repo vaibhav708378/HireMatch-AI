@@ -30,7 +30,11 @@ def _get_engine(language: str) -> Any:
         try:
             from paddleocr import PaddleOCR  # type: ignore[import-not-found]
 
-            _engine = PaddleOCR(lang=language, use_angle_cls=True, show_log=False)
+            try:
+                _engine = PaddleOCR(lang=language, use_angle_cls=True, show_log=False)
+            except (TypeError, ValueError):
+                # PaddleOCR 3.x removed the 2.x angle-classifier constructor flags.
+                _engine = PaddleOCR(lang=language)
             _load_failed = False
             logger.info("Loaded PaddleOCR for language '%s'.", language)
         except Exception as exc:
@@ -79,13 +83,20 @@ def extract_scanned_pdf_text(
                 )
                 if pixmap.n >= 3:
                     image = image[:, :, :3][:, :, ::-1].copy()
-                try:
-                    rows = engine.ocr(image, cls=True)
-                except TypeError:
-                    rows = engine.ocr(image)
+                if hasattr(engine, "ocr"):
+                    try:
+                        rows = engine.ocr(image, cls=True)
+                    except TypeError:
+                        rows = engine.ocr(image)
+                else:
+                    rows = engine.predict(input=image)
                 page_text: list[str] = []
                 if rows and isinstance(rows, list):
                     for row in rows:
+                        if not isinstance(row, dict) and hasattr(row, "json"):
+                            row = row.json
+                        if isinstance(row, dict) and isinstance(row.get("res"), dict):
+                            row = row["res"]
                         if isinstance(row, dict):
                             page_text.extend(str(value) for value in row.get("rec_texts", []) if value)
                             continue

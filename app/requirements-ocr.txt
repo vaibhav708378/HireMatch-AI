@@ -1,0 +1,4 @@
+# Optional CPU OCR extra. PaddleOCR is intentionally excluded from the Render default.
+-r requirements.txt
+paddlepaddle>=3.0.0,<4.0.0
+paddleocr>=3.0.0,<4.0.0

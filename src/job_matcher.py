@@ -62,7 +62,7 @@ def _try_load_sentence_transformer(model_name: str) -> Any:
         try:
             from sentence_transformers import SentenceTransformer  # type: ignore
 
-            _st_model = SentenceTransformer(model_name)
+            _st_model = SentenceTransformer(model_name, device="cpu")
             logger.info("Loaded SentenceTransformer model '%s'.", model_name)
         except Exception as exc:
             logger.warning(
@@ -275,14 +275,15 @@ def compute_semantic_similarity(
             except Exception as exc:
                 logger.warning("SentenceTransformer inference failed: %s", type(exc).__name__)
 
-    # Option 2: Hybrid local NLP semantic score (always works offline)
-    # 1) TF-IDF n-gram cosine similarity (already computed)
-    # 2) spaCy vector/noun-chunk keyword overlap
+    # Option 2: Text-only fallback. Skill ontology is reported as a diagnostic
+    # below, but is excluded from this composite because skills already have
+    # their own weighted scoring component.
     resume_kw = set(extract_keywords(resume_text, top_n=25))
     job_kw = set(extract_keywords(job_description, top_n=25))
     kw_overlap = (len(resume_kw & job_kw) / len(job_kw) * 100.0) if job_kw else 0.0
 
-    # 3) Skill-ontology semantic proximity (accounts for related tech stacks)
+    # Skill-ontology proximity is shown separately to avoid double counting it
+    # in both the skill and semantic score components.
     res_set = set(_normalize_skill_list(resume_skills))
     job_set = set(_normalize_skill_list(job_skills))
     if job_set and res_set:
@@ -296,21 +297,8 @@ def compute_semantic_similarity(
     else:
         ontology_score = 0.0
 
-    # 4) spaCy pipeline vector similarity if model has word vectors
-    spacy_vec_score: float | None = None
-    nlp = get_nlp()
-    if nlp is not None and nlp.vocab.vectors_length > 0:
-        d1 = nlp(resume_text[:4000])
-        d2 = nlp(job_description[:4000])
-        if d1.has_vector and d2.has_vector:
-            spacy_vec_score = round(max(0.0, min(100.0, float(d1.similarity(d2)) * 100.0)), 2)
-
-    if spacy_vec_score is not None:
-        hybrid = (0.40 * tfidf_score) + (0.25 * kw_overlap) + (0.20 * ontology_score) + (0.15 * spacy_vec_score)
-        engine = "hybrid_tfidf_spacy_ontology"
-    else:
-        hybrid = (0.45 * tfidf_score) + (0.25 * kw_overlap) + (0.30 * ontology_score)
-        engine = "hybrid_tfidf_keyword_ontology"
+    hybrid = (0.70 * tfidf_score) + (0.30 * kw_overlap)
+    engine = "hybrid_tfidf_keyword"
 
     hybrid = round(max(0.0, min(100.0, hybrid)), 2)
 
@@ -321,9 +309,9 @@ def compute_semantic_similarity(
         "skill_ontology_similarity": round(ontology_score, 2),
         "engine_used": engine,
         "explanation": (
-            f"Local NLP semantic score combines TF-IDF n-gram cosine similarity ({tfidf_score}%), "
-            f"keyword/phrase overlap ({round(kw_overlap, 1)}%), and skill-ontology proximity "
-            f"({round(ontology_score, 1)}%)."
+            f"Local text similarity combines TF-IDF n-gram cosine similarity ({tfidf_score}%) "
+            f"and keyword/phrase overlap ({round(kw_overlap, 1)}%). Related-skill proximity "
+            f"({round(ontology_score, 1)}%) is reported separately and is excluded here to avoid double counting."
             + (
                 " Sentence Transformers is not enabled; enable ENABLE_SENTENCE_TRANSFORMERS=true "
                 "with sentence-transformers installed for dense neural embeddings."
