@@ -32,6 +32,10 @@ from app.routers import (
 )
 from src.text_preprocessing import get_nlp_status
 from src.job_matcher import get_sentence_transformer_status
+from src.reranking_service import get_reranker_status
+from src.ocr_service import get_ocr_status
+from src.learning_to_rank_service import get_ranker_status
+from src.llm_service import provider_status
 
 logging.basicConfig(
     level=logging.INFO,
@@ -170,14 +174,35 @@ def create_app() -> FastAPI:
             settings.enable_sentence_transformers,
             settings.sentence_transformer_model,
         )
+        reranker_info = get_reranker_status(
+            settings.enable_cross_encoder,
+            settings.cross_encoder_model,
+        )
+        ocr_info = get_ocr_status(settings.enable_ocr, settings.ocr_language)
+        ranker_info = get_ranker_status(
+            settings.enable_lightgbm_ranker,
+            settings.lightgbm_model_path,
+            settings.lightgbm_min_validated_rows,
+        )
+        llm_info = provider_status(
+            settings.llm_provider,
+            settings.llm_configured,
+            settings.llm_model,
+        )
         return {
             "status": "healthy" if db_ok else "degraded",
+            "backend_status": "healthy",
             "database_connected": db_ok,
+            "mongodb": {"connected": db_ok, "status": "ready" if db_ok else "unavailable"},
             "database_name": settings.database_name,
             "nlp": nlp_info,
             "features": {
                 "sentence_transformers": embedding_info,
+                "cross_encoder": reranker_info,
+                "llm": llm_info,
                 "llm_configured": settings.llm_configured,
+                "ocr": ocr_info,
+                "lightgbm_ranker": ranker_info,
                 "email_reset_configured": settings.email_configured,
             },
         }

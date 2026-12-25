@@ -15,6 +15,7 @@ from typing import Any
 
 import httpx
 
+from src.llm_service import generate_text
 from src.skill_extractor import get_display_name
 from src.text_preprocessing import extract_sentences
 
@@ -348,60 +349,21 @@ def _call_external_llm(
     system_prompt: str | None = None,
     max_tokens: int = 280,
 ) -> str | None:
-    """Optionally call Gemini or OpenAI REST API using server-side key only."""
-    try:
-        if provider == "gemini":
-            chosen_model = model or "gemini-2.0-flash"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{chosen_model}:generateContent"
-            resp = httpx.post(
-                url,
-                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                json={
-                    "contents": [{"parts": [{"text": f"{system_prompt or ''}\n\n{prompt}"}]}],
-                    "generationConfig": {"maxOutputTokens": max_tokens, "temperature": 0.3},
-                },
-                timeout=15.0,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            candidates = data.get("candidates", [])
-            if candidates:
-                parts = candidates[0].get("content", {}).get("parts", [])
-                text = "".join(p.get("text", "") for p in parts).strip()
-                if text:
-                    return text
-        elif provider == "openai":
-            chosen_model = model or "gpt-4o-mini"
-            resp = httpx.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json={
-                    "model": chosen_model,
-                    "messages": [
-                        {
-                            "role": "system",
-                            "content": (
-                                system_prompt or (
-                                    "Write concise, factual resume summaries strictly from the supplied candidate data. "
-                                    "Never invent metrics, years of experience, companies, degrees, or unmentioned skills."
-                                )
-                            ),
-                        },
-                        {"role": "user", "content": prompt},
-                    ],
-                    "temperature": 0.3,
-                    "max_tokens": max_tokens,
-                },
-                timeout=15.0,
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            text = data["choices"][0]["message"]["content"].strip()
-            if text:
-                return text
-    except Exception as exc:
-        logger.warning("External LLM request failed (%s); falling back to NLP template engine.", type(exc).__name__)
-    return None
+    """Compatibility adapter to the centralized backend-only LLM service."""
+    from app.config import get_settings
+
+    settings = get_settings()
+    return generate_text(
+        prompt=prompt,
+        provider=provider,
+        api_key=api_key,
+        model=model,
+        system_prompt=system_prompt,
+        max_tokens=max_tokens,
+        timeout_seconds=settings.llm_timeout_seconds,
+        # Keep the longstanding monkeypatch seam used by offline tests.
+        post=httpx.post,
+    )
 
 
 def _build_factual_templates(

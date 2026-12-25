@@ -19,7 +19,7 @@ from docx import Document
 from pypdf import PdfReader
 
 from src.skill_extractor import extract_skills_detailed, get_display_name
-from src.text_preprocessing import clean_raw_text, get_nlp
+from src.text_preprocessing import clean_raw_text, extract_resume_entities, get_nlp
 
 SECTION_HEADERS: dict[str, list[str]] = {
     "summary": [
@@ -78,7 +78,12 @@ class ResumeExtractionError(ValueError):
     """Raised when a resume file cannot be parsed or contains no extractable text."""
 
 
-def extract_pdf_text(file_path: str | Path) -> str:
+def extract_pdf_text(
+    file_path: str | Path,
+    enable_ocr: bool = False,
+    ocr_language: str = "en",
+    ocr_max_pages: int = 5,
+) -> str:
     """Extract text safely from all pages of a PDF file."""
     try:
         import fitz  # PyMuPDF
@@ -114,7 +119,16 @@ def extract_pdf_text(file_path: str | Path) -> str:
         if page_text.strip():
             chunks.append(page_text.strip())
 
-    return clean_raw_text("\n\n".join(chunks))
+    extracted = clean_raw_text("\n\n".join(chunks))
+    if extracted or not enable_ocr:
+        return extracted
+
+    # OCR runs only after both normal PDF text extractors found no selectable text.
+    from src.ocr_service import extract_scanned_pdf_text
+
+    return clean_raw_text(
+        extract_scanned_pdf_text(file_path, language=ocr_language, max_pages=ocr_max_pages)
+    )
 
 
 def extract_docx_text(file_path: str | Path) -> str:
@@ -436,6 +450,7 @@ def parse_resume_text(text: str, filename: str | None = None) -> dict[str, Any]:
     phones = extract_phone_numbers(cleaned)
     links = extract_links(cleaned)
     candidate_name = extract_candidate_name(cleaned)
+    entities = extract_resume_entities(cleaned)
 
     skill_info = extract_skills_detailed(cleaned)
     cat_disp = skill_info["categorized_display"]
@@ -489,6 +504,7 @@ def parse_resume_text(text: str, filename: str | None = None) -> dict[str, Any]:
         "education": education_entries,
         "work_experience": experience_entries,
         "experience_info": exp_summary,
+        "entities": entities,
         "internships": internship_entries,
         "projects": project_entries,
         "certifications": certification_entries,
@@ -507,7 +523,18 @@ def parse_resume_text(text: str, filename: str | None = None) -> dict[str, Any]:
 def parse_resume(file_path: str | Path) -> dict[str, Any]:
     """Parse a resume file (PDF, DOCX, or TXT) and extract candidate information."""
     path = Path(file_path)
-    text = extract_text_from_file(path)
+    if path.suffix.lower() == ".pdf":
+        from app.config import get_settings
+
+        settings = get_settings()
+        text = extract_pdf_text(
+            path,
+            enable_ocr=settings.enable_ocr,
+            ocr_language=settings.ocr_language,
+            ocr_max_pages=settings.ocr_max_pages,
+        )
+    else:
+        text = extract_text_from_file(path)
     return parse_resume_text(text, filename=path.name)
 
 

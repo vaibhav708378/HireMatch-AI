@@ -152,6 +152,7 @@ def _build_resume_doc(
         "education": parsed.get("education", []),
         "work_experience": parsed.get("work_experience", []),
         "experience_info": parsed.get("experience_info", {}),
+        "entities": parsed.get("entities", {"organizations": [], "dates": [], "locations": []}),
         "internships": parsed.get("internships", []),
         "projects": parsed.get("projects", []),
         "certifications": parsed.get("certifications", []),
